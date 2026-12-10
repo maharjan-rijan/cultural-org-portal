@@ -1,0 +1,216 @@
+import {
+  Disclosure,
+  DisclosureButton,
+  DisclosurePanel,
+  Menu,
+  MenuButton,
+  MenuItem,
+  MenuItems,
+} from "@headlessui/react";
+import { Link, NavLink, useLocation } from "react-router-dom";
+import { useTranslation } from "react-i18next";
+import { navItems, siteConfig } from "@/config/site";
+import { cx } from "@/utils/cx";
+import Container from "@/components/common/Container";
+import Button from "@/components/ui/Button";
+import Icon from "@/components/ui/Icon";
+import Logo from "@/components/layout/Logo";
+import SkylineBackdrop from "@/components/common/SkylineBackdrop";
+
+const linkCls = (active) =>
+  cx(
+    "flex min-h-11 items-center gap-1 border-b-[3px] px-2.5 text-[15px] font-semibold whitespace-nowrap hover:text-link",
+    active ? "border-accent text-link" : "border-transparent",
+  );
+
+/** Desktop dropdown (Headless UI Menu: keyboard + screen-reader friendly). */
+function NavDropdown({ item, t }) {
+  const { pathname } = useLocation();
+  return (
+    <Menu as="div" className="relative">
+      <MenuButton className={linkCls(pathname.startsWith(item.to))}>
+        {t(`nav.${item.key}`)}
+        <Icon name="chevronDown" size={16} strokeWidth={2.5} />
+      </MenuButton>
+      <MenuItems
+        anchor="bottom start"
+        className="z-50 min-w-60 rounded-2xl border border-line bg-surface py-2 shadow-xl [--anchor-gap:4px] focus:outline-none"
+      >
+        {item.children.map((c) => (
+          <MenuItem key={c.key}>
+            <Link
+              to={c.to}
+              className="flex min-h-11 items-center px-5 font-semibold data-focus:bg-soft data-focus:text-link"
+            >
+              {t(`nav.sub.${c.key}`)}
+            </Link>
+          </MenuItem>
+        ))}
+      </MenuItems>
+    </Menu>
+  );
+}
+
+export default function Header() {
+  const { t } = useTranslation();
+
+  return (
+    <Disclosure as="header" className="border-b border-line bg-surface">
+      {({ open, close }) => (
+        <>
+          {/* Secondary header (masthead) */}
+          <div className="relative overflow-hidden border-b border-line">
+            <SkylineBackdrop className="pointer-events-none absolute inset-x-0 bottom-0 h-full w-full text-accent opacity-[.22]" />
+            <div
+              aria-hidden="true"
+              className="pointer-events-none absolute inset-0 bg-linear-to-b from-surface/80 via-transparent to-transparent"
+            />
+            <Container className="relative grid items-center gap-4 py-3 lg:grid-cols-[170px_1fr_170px] lg:py-6">
+              <Link
+                to="/"
+                className="flex items-center gap-3 lg:justify-self-start"
+              >
+                <Logo size={64} />
+                <span className="flex flex-col leading-tight lg:hidden">
+                  <span className="font-head text-lg font-bold">
+                    {siteConfig.name}
+                  </span>
+                  <span className="text-[11px] uppercase tracking-[.08em] text-muted">
+                    {siteConfig.tagline}
+                  </span>
+                </span>
+              </Link>
+
+              <div className="hidden flex-col items-center gap-1 text-center lg:flex">
+                <span className="rounded-full bg-band px-6 py-1 text-sm font-bold text-on-band">
+                  {siteConfig.tagline}
+                </span>
+                <p className="max-w-[640px] font-deva py-1 text-[15px] font-semibold leading-snug text-link">
+                  {siteConfig.motto}
+                </p>
+                <p className="font-display text-[clamp(24px,3.8vw,40px)]  leading-tight text-primary drop-shadow-sm">
+                  {siteConfig.nameNative}
+                </p>
+                <p translate="no" className=" font-ranjana text-[clamp(24px,2.8vw,40px)] leading-tight text-primary drop-shadow-sm">
+                  {siteConfig.nameNative}
+                </p>
+
+                <p className="font-head text-xl font-bold uppercase tracking-[.2em] text-link">
+                  {siteConfig.name}
+                </p>
+                <p className="text-sm text-muted">{siteConfig.subtitle}</p>
+              </div>
+
+              <div className="hidden flex-col items-end gap-3 text-right lg:flex">
+                {/* Replace with the organization's seal / emblem image */}
+                <div className="flex h-24 w-24 items-center justify-center rounded-full border-2 border-dashed border-line text-xs text-muted">
+                  Seal
+                </div>
+              </div>
+            </Container>
+          </div>
+
+          {/* Nav bar */}
+          <Container className="flex items-center justify-between py-1">
+            <span className="font-head text-lg font-bold lg:hidden">
+              {t("nav.menu")}
+            </span>
+
+            <nav
+              aria-label="Main"
+              className="hidden flex-1 items-center justify-center gap-1 lg:flex"
+            >
+              {navItems.map((item) =>
+                item.children ? (
+                  <NavDropdown key={item.key} item={item} t={t} />
+                ) : (
+                  <NavLink
+                    key={item.key}
+                    to={item.to}
+                    end={item.end}
+                    className={({ isActive }) => linkCls(isActive)}
+                  >
+                    {t(`nav.${item.key}`)}
+                  </NavLink>
+                ),
+              )}
+              <Button to="/membership/apply" size="md" className="ml-2">
+                {t("nav.join")}
+              </Button>
+            </nav>
+
+            <DisclosureButton
+              aria-label={t("nav.menu")}
+              className="inline-flex min-h-11 min-w-11 items-center justify-center rounded-full border border-line lg:hidden"
+            >
+              <Icon name={open ? "close" : "menu"} />
+            </DisclosureButton>
+          </Container>
+
+          {/* Mobile panel */}
+          <DisclosurePanel
+            as="nav"
+            aria-label="Mobile"
+            className="border-t border-line lg:hidden"
+          >
+            <Container className="flex flex-col py-2">
+              {navItems.map((item) =>
+                item.children ? (
+                  <Disclosure
+                    key={item.key}
+                    as="div"
+                    className="border-b border-line"
+                  >
+                    <DisclosureButton className="group flex min-h-12 w-full items-center justify-between font-semibold">
+                      {t(`nav.${item.key}`)}
+                      <Icon
+                        name="chevronDown"
+                        size={18}
+                        className="transition group-data-open:rotate-180"
+                      />
+                    </DisclosureButton>
+                    <DisclosurePanel className="flex flex-col pb-2 pl-4">
+                      {item.children.map((c) => (
+                        <NavLink
+                          key={c.key}
+                          to={c.to}
+                          onClick={() => close()}
+                          className={({ isActive }) =>
+                            cx(
+                              "flex min-h-11 items-center text-[15px]",
+                              isActive && "font-bold text-link",
+                            )
+                          }
+                        >
+                          {t(`nav.sub.${c.key}`)}
+                        </NavLink>
+                      ))}
+                    </DisclosurePanel>
+                  </Disclosure>
+                ) : (
+                  <NavLink
+                    key={item.key}
+                    to={item.to}
+                    end={item.end}
+                    onClick={() => close()}
+                    className={({ isActive }) =>
+                      cx(
+                        "flex min-h-12 items-center border-b border-line font-semibold",
+                        isActive && "text-link",
+                      )
+                    }
+                  >
+                    {t(`nav.${item.key}`)}
+                  </NavLink>
+                ),
+              )}
+              <Button to="/membership/apply" size="md" className="my-3">
+                {t("nav.join")}
+              </Button>
+            </Container>
+          </DisclosurePanel>
+        </>
+      )}
+    </Disclosure>
+  );
+}

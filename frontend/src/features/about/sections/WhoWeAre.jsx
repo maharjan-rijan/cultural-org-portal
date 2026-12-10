@@ -1,0 +1,33 @@
+import Section from '../../../components/common/Section'
+import SectionHeading from '../../../components/common/SectionHeading'
+import PictureSlot from '../../../components/common/PictureSlot'
+
+export default function WhoWeAre({ content }) {
+  const { eyebrow, title, paragraphs, facts } = content
+  return (
+    <Section innerClassName="grid items-center gap-12 lg:grid-cols-2">
+      <div className="flex min-w-0 flex-col gap-5">
+        <SectionHeading eyebrow={eyebrow} title={title} />
+        {paragraphs.map((p) => (
+          <p key={p} className="text-[17px] leading-[1.75] text-muted">{p}</p>
+        ))}
+        <dl className="mt-2 grid grid-cols-3 gap-3">
+          {facts.map((f) => (
+            <div key={f.label} className="flex flex-col rounded-2xl border border-line bg-surface p-4 text-center">
+              <dt className="order-2 text-[13px] font-semibold text-muted">{f.label}</dt>
+              <dd className="font-head text-[clamp(22px,3vw,30px)] font-bold text-link">{f.value}</dd>
+            </div>
+          ))}
+        </dl>
+      </div>
+
+      <div className="relative">
+        {/* offset frame behind the photo */}
+        <div aria-hidden="true" className="absolute -bottom-3 -right-3 h-full w-full rounded-3xl border-2 border-primary" />
+        <div className="relative aspect-[4/3] overflow-hidden rounded-3xl">
+          <PictureSlot label="Community photo" />
+        </div>
+      </div>
+    </Section>
+  )
+}

@@ -1,0 +1,55 @@
+// REPLACES existing file. Replace values with real ones (later: load from the /settings API).
+export const siteConfig = {
+  name: "Your Organization",
+  nameNative: "तपाईंको संस्था",
+  tagline: "Heritage · Language · Community",
+  motto: "[Short motto of the organization]",
+  subtitle: "Central Committee, [Location]",
+  description:
+    "Promoting identity, language, art and festivals of our community, from the center to the ward level.",
+  contact: {
+    address: "[Street address], Kathmandu, Nepal",
+    phone: "[+977-1-0000000]",
+    email: "[info@example.org]",
+  },
+  socials: [
+    { label: "Facebook", href: "#" },
+    { label: "YouTube", href: "#" },
+    { label: "Viber", href: "#" },
+  ],
+};
+
+// `key` = i18n key under "nav.*". An item with `children` renders as a dropdown.
+// Child `key` = i18n key under "nav.sub.*".
+export const navItems = [
+  { key: "home", to: "/", end: true },
+  { key: "about", to: "/about-us" },
+  {
+    key: "committee",
+    to: "/committee",
+    children: [
+      { key: "central", to: "/committee/central" },
+      { key: "provincial", to: "/committee/provincial" },
+      { key: "district", to: "/committee/district" },
+      { key: "local", to: "/committee/local" },
+    ],
+  },
+  {
+    key: "members",
+    to: "/members",
+    children: [
+      { key: "organizer", to: "/members/organizer" },
+      { key: "officeManager", to: "/members/office-manager" },
+      { key: "advisor", to: "/members/advisor" },
+      { key: "executive", to: "/members/executive" },
+      { key: "general", to: "/members/general" },
+      { key: "membershipForm", to: "/membership/apply" },
+    ],
+  },
+  { key: "culture", to: "/culture" },
+  { key: "news", to: "/news" },
+  { key: "gallery", to: "/gallery" },
+  { key: "branches", to: "/branches" },
+  { key: "download", to: "/downloads" },
+  { key: "contact", to: "/contact" },
+];
