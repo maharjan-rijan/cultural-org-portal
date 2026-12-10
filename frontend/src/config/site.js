@@ -5,6 +5,7 @@ export const siteConfig = {
   tagline: "Heritage · Language · Community",
   motto: "[Short motto of the organization]",
   subtitle: "Central Committee, [Location]",
+  logoUrl: "/frontend/src/assets/image/logo/Newa-Logo.png",
   description:
     "Promoting identity, language, art and festivals of our community, from the center to the ward level.",
   contact: {

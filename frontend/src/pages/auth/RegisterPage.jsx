@@ -1,8 +1,8 @@
 import { Link, Navigate } from 'react-router-dom'
-import SeoHead from '../../components/common/SeoHead'
-import { useAuth } from '../../hooks/useAuth'
-import { homeFor } from '../../utils/roles'
-import RegisterForm from '../../features/auth/components/RegisterForm'
+import SeoHead from '@/components/common/SeoHead'
+import { useAuth } from '@/hooks/useAuth'
+import { homeFor } from '@/utils/roles'
+import RegisterForm from '@/features/auth/components/RegisterForm'
 
 export default function RegisterPage() {
   const { user } = useAuth()

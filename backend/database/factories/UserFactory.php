@@ -7,39 +7,47 @@ use Illuminate\Database\Eloquent\Factories\Factory;
 use Illuminate\Support\Facades\Hash;
 use Illuminate\Support\Str;
 
-/**
- * @extends Factory<User>
- */
+/** @extends Factory<User> */
 class UserFactory extends Factory
 {
-    /**
-     * The current password being used by the factory.
-     */
-    protected static ?string $password;
+    protected $model = User::class;
 
-    /**
-     * Define the model's default state.
-     *
-     * @return array<string, mixed>
-     */
+    protected static ?string $password = null;
+
     public function definition(): array
     {
+        $province = fake()->randomElement(['Koshi', 'Madhesh', 'Bagmati', 'Gandaki', 'Lumbini', 'Karnali', 'Sudurpashchim']);
+
         return [
-            'name' => fake()->name(),
-            'email' => fake()->unique()->safeEmail(),
-            'email_verified_at' => now(),
-            'password' => static::$password ??= Hash::make('password'),
-            'remember_token' => Str::random(10),
+            'name'               => fake()->name(),
+            'email'              => fake()->unique()->userName() . '@example.org', // example.org is reserved for demos
+            'phone'              => '98' . fake()->unique()->numerify('########'),
+            'email_verified_at'  => now(),
+            'password'           => static::$password ??= Hash::make('Password@123'),
+            'remember_token'     => Str::random(10),
+
+            'gender'             => fake()->randomElement(['male', 'female', 'other']),
+            'date_of_birth'      => fake()->dateTimeBetween('-60 years', '-18 years')->format('Y-m-d'),
+            'occupation'         => fake()->randomElement(['Teacher', 'Farmer', 'Student', 'Engineer', 'Business', 'Artist']),
+            'preferred_language' => fake()->randomElement(['en', 'ne', 'new']),
+
+            'province'           => $province,
+            'district'           => fake()->city(),
+            'municipality'       => fake()->city(),
+            'ward_no'            => fake()->numberBetween(1, 20),
+            'address'            => fake()->streetName(),
+
+            'status'             => 'active',
         ];
     }
 
-    /**
-     * Indicate that the model's email address should be unverified.
-     */
     public function unverified(): static
     {
-        return $this->state(fn (array $attributes) => [
-            'email_verified_at' => null,
-        ]);
+        return $this->state(fn() => ['email_verified_at' => null]);
+    }
+
+    public function suspended(): static
+    {
+        return $this->state(fn() => ['status' => 'suspended']);
     }
 }

@@ -1,57 +1,125 @@
-import { createBrowserRouter } from "react-router-dom";
+import { Navigate, createBrowserRouter } from "react-router-dom";
+
+// Layouts and guards
 import PublicLayout from "@/layouts/PublicLayout";
 import AuthLayout from "@/layouts/AuthLayout";
+import DashboardLayout from "@/layouts/DashboardLayout";
+import RequirePermission from "@/routes/RequirePermission";
+
+// Public pages
 import HomePage from "@/pages/public/HomePage";
-import LoginPage from "@/pages/auth/LoginPage";
-import RegisterPage from "@/pages/auth/RegisterPage";
 import AboutPage from "@/pages/public/AboutPage";
-import NewsPage from "@/pages/public/NewsPage";
-import NewsDetailPage from "@/pages/public/NewsDetailPage";
-import ContactPage from "@/pages/public/ContactPage";
-import GalleryPage from "@/pages/public/GalleryPage";
-import BranchesPage from "@/pages/public/BranchesPage";
+import CulturePage from "@/pages/public/CulturePage";
 import CommitteeIndexPage from "@/pages/public/CommitteeIndexPage";
 import CommitteeLevelPage from "@/pages/public/CommitteeLevelPage";
 import MembersIndexPage from "@/pages/public/MembersIndexPage";
 import MembersRolePage from "@/pages/public/MembersRolePage";
-import CulturePage from "@/pages/public/CulturePage";
+import BranchesPage from "@/pages/public/BranchesPage";
+import NewsPage from "@/pages/public/NewsPage";
+import NewsDetailPage from "@/pages/public/NewsDetailPage";
+import GalleryPage from "@/pages/public/GalleryPage";
 import DownloadsPage from "@/pages/public/DownloadsPage";
+import ContactPage from "@/pages/public/ContactPage";
 import MembershipApplyPage from "@/pages/public/MembershipApplyPage";
+import NotFoundPage from "@/pages/ForbiddenPage";
+
+// Auth pages
+import LoginPage from "@/pages/auth/LoginPage";
+import RegisterPage from "@/pages/auth/RegisterPage";
+
+// Admin / staff dashboard
+import AdminOverviewPage from "@/pages/admin/AdminOverviewPage";
+import ApplicationsPage from "@/pages/admin/ApplicationsPage";
+import MembersAdminPage from "@/pages/admin/MembersAdminPage";
+import ContentPage from "@/pages/admin/ContentPage";
+import PaymentsAdminPage from "@/pages/admin/PaymentsAdminPage";
+import UsersRolesPage from "@/pages/admin/UsersRolesPage";
+
+// Member dashboard
+import MemberOverviewPage from "@/pages/member/MemberOverviewPage";
+import MemberProfilePage from "@/pages/member/MemberProfilePage";
+import MemberPaymentsPage from "@/pages/member/MemberPaymentsPage";
+
+/** A page that needs one extra permission on top of the area guard. */
+const guarded = (permission, path, element) => ({
+  element: <RequirePermission permission={permission} />,
+  children: [{ path, element }],
+});
 
 export const router = createBrowserRouter([
+  // ---------- Public site ----------
   {
     element: <PublicLayout />,
     children: [
       { path: "/", element: <HomePage /> },
-      { path: "/about-us", element: <AboutPage /> },
+
+      { path: "/about", element: <AboutPage /> },
+      { path: "/about-us", element: <Navigate to="/about" replace /> }, // old / alternative address
+
+      { path: "/culture", element: <CulturePage /> },
+
+      { path: "/committee", element: <CommitteeIndexPage /> },
+      { path: "/committee/:level", element: <CommitteeLevelPage /> }, // central | provincial | district | local
+
+      { path: "/members", element: <MembersIndexPage /> },
+      { path: "/members/:role", element: <MembersRolePage /> }, // organizer | office-manager | advisor | executive | general
+
       { path: "/branches", element: <BranchesPage /> },
       { path: "/news", element: <NewsPage /> },
       { path: "/news/:slug", element: <NewsDetailPage /> },
       { path: "/gallery", element: <GalleryPage /> },
-      { path: "/contact", element: <ContactPage /> },
-      { path: "/committee", element: <CommitteeIndexPage /> },
-      { path: "/committee/:level", element: <CommitteeLevelPage /> },
-      { path: "/members", element: <MembersIndexPage /> },
-      { path: "/members/:role", element: <MembersRolePage /> },
-      { path: '/membership/apply', element: <MembershipApplyPage /> },
-      { path: "/culture", element: <CulturePage /> },
       { path: "/downloads", element: <DownloadsPage /> },
-      {
-        path: "*",
-        element: (
-          <h1 className="p-8 text-center text-2xl font-bold">
-            404 - Page not found
-          </h1>
-        ),
-      },
+      { path: "/contact", element: <ContactPage /> },
+      { path: "/membership/apply", element: <MembershipApplyPage /> },
+
+      { path: "*", element: <NotFoundPage /> },
     ],
   },
+
+  // ---------- Sign in / register ----------
   {
     element: <AuthLayout />,
     children: [
       { path: "/login", element: <LoginPage /> },
       { path: "/register", element: <RegisterPage /> },
       // { path: '/forgot-password', element: <ForgotPasswordPage /> },
+    ],
+  },
+
+  // ---------- Admin and staff area ----------
+  {
+    element: <RequirePermission permission="admin.access" />,
+    children: [
+      {
+        element: <DashboardLayout area="admin" />,
+        children: [
+          { path: "/admin", element: <AdminOverviewPage /> },
+          guarded(
+            "applications.manage",
+            "/admin/applications",
+            <ApplicationsPage />,
+          ),
+          guarded("members.view", "/admin/members", <MembersAdminPage />),
+          guarded("posts.manage", "/admin/content", <ContentPage />),
+          guarded("payments.view", "/admin/payments", <PaymentsAdminPage />),
+          guarded("users.manage", "/admin/users", <UsersRolesPage />),
+        ],
+      },
+    ],
+  },
+
+  // ---------- Member area ----------
+  {
+    element: <RequirePermission permission="member.access" />,
+    children: [
+      {
+        element: <DashboardLayout area="member" />,
+        children: [
+          { path: "/member", element: <MemberOverviewPage /> },
+          { path: "/member/profile", element: <MemberProfilePage /> },
+          { path: "/member/payments", element: <MemberPaymentsPage /> },
+        ],
+      },
     ],
   },
 ]);
