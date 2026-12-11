@@ -3,7 +3,7 @@ import { useAuth } from '@/store/AuthContext'
 import { homeFor } from '@/utils/roles'
 import Button from '@/components/ui/Button'
 
-export default function ForbiddenPage() {
+export default function NotFoundPage() {
   const { user } = useAuth()
   return (
     <main className="grid min-h-[70vh] place-items-center px-4 text-center">

@@ -1,0 +1,46 @@
+<?php
+
+namespace App\Http\Resources;
+
+use App\Models\MemberPosition;
+use App\Support\Access;
+use App\Support\Permissions;
+use Illuminate\Http\Request;
+use Illuminate\Http\Resources\Json\JsonResource;
+use Illuminate\Support\Facades\Storage;
+
+/** @mixin \App\Models\User */
+class MemberResource extends JsonResource
+{
+    public function toArray(Request $request): array
+    {
+        $viewer = $request->user();
+        $isPlainMember = ! $this->hasAnyRole(Permissions::STAFF_ROLES);
+
+        return [
+            'id'          => $this->id,
+            'member_no'   => $this->member_no,
+            'name'        => $this->name,
+            'email'       => $this->email,
+            'phone'       => $this->phone,
+            'avatar_url'  => $this->avatar_path ? Storage::url($this->avatar_path) : null,
+            'status'      => $this->status,
+            'gender'      => $this->gender,
+            'occupation'  => $this->occupation,
+            'province'    => $this->province,
+            'district'    => $this->district,
+            'address'     => $this->address,
+            'branch'      => $this->branch ? ['id' => $this->branch->id, 'name' => $this->branch->name] : null,
+            'joined_at'   => $this->created_at?->toDateString(),
+            'positions'   => $this->positions
+                ->whereNull('ended_at')
+                ->map(fn ($p) => ['id' => $p->id, 'position' => $p->position, 'label' => MemberPosition::POSITIONS[$p->position] ?? $p->position])
+                ->values(),
+            // Suspend / reactivate: only plain members, only in your own scope, never yourself.
+            'can_manage'  => $viewer->can('members.manage')
+                && $isPlainMember
+                && $viewer->id !== $this->id
+                && Access::canAccessBranch($viewer, $this->branch_id),
+        ];
+    }
+}

@@ -1,6 +1,6 @@
 <?php
 
-namespace App\Http\Controllers\Api\Auth;
+namespace App\Http\Controllers\Api\V1\Auth;
 
 use App\Http\Controllers\Controller;
 use App\Http\Requests\Auth\ForgotPasswordRequest;
@@ -28,6 +28,9 @@ class PasswordResetController extends Controller
             $request->only('email', 'password', 'password_confirmation', 'token'),
             function ($user, string $password) {
                 $user->forceFill(['password' => $password, 'remember_token' => Str::random(60)])->save();
+                if (! $user->hasVerifiedEmail()) {
+                    $user->markEmailAsVerified(); // they proved they own the address by opening the e-mail link
+                }
                 $user->tokens()->delete(); // sign out everywhere
                 event(new PasswordReset($user));
             },

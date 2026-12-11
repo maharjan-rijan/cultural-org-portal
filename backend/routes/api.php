@@ -1,15 +1,31 @@
 <?php
 
+use App\Http\Controllers\Api\Admin\AdminBranchController;
+use App\Http\Controllers\Api\Admin\AdminMemberController;
 use App\Http\Controllers\Api\Admin\AdminUserController;
+use App\Http\Controllers\Api\Admin\ApplicationController;
+use App\Http\Controllers\Api\Admin\DashboardController;
+use App\Http\Controllers\Api\Admin\PositionController;
+use App\Http\Controllers\Api\Admin\PositionRequestController;
 use App\Http\Controllers\Api\Auth\AuthController;
 use App\Http\Controllers\Api\Auth\EmailVerificationController;
-use App\Http\Controllers\Api\Auth\PasswordResetController;
 use App\Http\Controllers\Api\Member\ProfileController;
+use App\Http\Controllers\Api\Site\BranchController;
+use App\Http\Controllers\Api\Site\MembershipApplicationController;
+use App\Http\Controllers\Api\V1\Auth\PasswordResetController;
 use Illuminate\Support\Facades\Route;
 
+// Every URL below starts with /api/v1  (for example POST /api/v1/auth/login).
+// Access rules live in app/Support/Permissions.php and are checked with  ->middleware('can:<permission>').
+//
+// This file only contains routes whose controllers exist today.
+// Planned sections (content, member area, applications, payments...) are listed at the bottom as comments.
 Route::prefix('v1')->group(function () {
 
     /* ===================================================================== 1. PUBLIC */
+
+    Route::get('branches', [BranchController::class, 'index'])->name('branches.index');
+    Route::post('membership/applications', [MembershipApplicationController::class, 'store'])->middleware('throttle:5,10')->name('membership.apply');
 
     /* ---------------------------------------------------------------- Auth (guest) */
     Route::prefix('auth')->name('auth.')->group(function () {
@@ -50,8 +66,41 @@ Route::prefix('v1')->group(function () {
         // Anyone with a staff role. Each block adds the one permission it needs.
         Route::prefix('admin')->name('admin.')->middleware('can:admin.access')->group(function () {
 
-            // Quick check that the permission system works (replace with the real dashboard summary later).
-            Route::get('ping', fn() => ['ok' => true])->name('ping');
+            Route::get('ping', fn () => ['ok' => true])->name('ping');
+            Route::get('summary', [DashboardController::class, 'summary'])->name('summary'); // numbers are limited to the viewer's branch
+
+            /* ------------------------------------ Membership applications
+             | Admin and membership officer: review only. Branch admin: review and decide, own branch only. */
+            Route::middleware('can:applications.review')->group(function () {
+                Route::get('applications', [ApplicationController::class, 'index'])->name('applications.index');
+                Route::get('applications/{application}', [ApplicationController::class, 'show'])->name('applications.show');
+            });
+            Route::post('applications/{application}/decision', [ApplicationController::class, 'decide'])->middleware('can:applications.decide')->name('applications.decide'); // { decision, reason? }
+
+            /* ------------------------------------ Members list (scoped by branch) */
+            Route::middleware('can:members.view')->group(function () {
+                Route::get('members', [AdminMemberController::class, 'index'])->name('members.index');
+            });
+            Route::patch('members/{user}/status', [AdminMemberController::class, 'setStatus'])->middleware('can:members.manage')->name('members.status');
+
+            /* ------------------------------------ Positions: organizer, office manager, advisor, executive */
+            Route::middleware('can:positions.review')->group(function () {
+                Route::get('positions', [PositionController::class, 'index'])->name('positions.index');
+                Route::get('position-requests', [PositionRequestController::class, 'index'])->name('position-requests.index');
+                Route::get('member-options', [PositionController::class, 'memberOptions'])->name('member-options');
+            });
+            Route::post('position-requests', [PositionRequestController::class, 'store'])->middleware('can:positions.nominate')->name('position-requests.store');   // branch admin nominates
+            Route::middleware('can:positions.manage')->group(function () {                                                                                          // admin decides
+                Route::post('position-requests/{positionRequest}/decision', [PositionRequestController::class, 'decide'])->name('position-requests.decide');
+                Route::post('positions', [PositionController::class, 'store'])->name('positions.store');
+                Route::delete('positions/{position}', [PositionController::class, 'destroy'])->name('positions.destroy');
+            });
+
+            /* ------------------------------------ Branches */
+            Route::middleware('can:branch.update')->group(function () {
+                Route::get('branches', [AdminBranchController::class, 'index'])->name('branches.index');
+                Route::put('branches/{branch}', [AdminBranchController::class, 'update'])->name('branches.update');
+            });
 
             /* ---------------------------------------------- Users and roles (admin) */
             Route::middleware('can:users.manage')->group(function () {
@@ -62,4 +111,7 @@ Route::prefix('v1')->group(function () {
             });
         });
     });
+
+
+    /* NEXT: public posts, events, committees, albums, documents, contact; admin posts, events, settings. */
 });

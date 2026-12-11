@@ -10,15 +10,8 @@ class RoleSeeder extends Seeder
 {
     // Role names double as slugs. Display labels live in the React app (src/config/permissions.js).
     public const ROLES = [
-        'super-admin',
-        'admin',
-        'content-editor',
-        'reviewer',
-        'event-manager',
-        'membership-officer',
-        'finance-officer',
-        'chapter-admin',
-        'member',
+        'super-admin', 'admin', 'content-editor', 'reviewer', 'event-manager',
+        'membership-officer', 'chapter-admin', 'member',
     ];
 
     public function run(): void

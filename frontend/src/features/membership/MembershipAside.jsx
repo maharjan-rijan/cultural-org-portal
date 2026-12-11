@@ -1,5 +1,5 @@
 import Icon from '@/components/ui/Icon'
-import { fees, steps } from '@/features/membership/membershipData'
+import { steps } from '@/features/membership/membershipData'
 
 export default function MembershipAside() {
   return (
@@ -14,17 +14,6 @@ export default function MembershipAside() {
             </li>
           ))}
         </ol>
-      </div>
-
-      <div className="rounded-2xl border border-line bg-surface p-6">
-        <h2 className="mb-3 font-head text-xl font-bold">Membership fees</h2>
-        <dl className="flex flex-col gap-2">
-          {fees.map((f) => (
-            <div key={f.label} className="flex items-center justify-between gap-3 border-b border-line pb-2 last:border-0">
-              <dt className="text-muted">{f.label}</dt><dd className="font-semibold">{f.value}</dd>
-            </div>
-          ))}
-        </dl>
       </div>
 
       <p className="flex items-start gap-2 text-sm text-muted"><Icon name="check" size={18} className="mt-0.5 shrink-0 text-primary" />Your details are used only for membership and are never shared.</p>

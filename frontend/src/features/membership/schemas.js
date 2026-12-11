@@ -7,7 +7,7 @@ export const membershipSchema = z.object({
   phone: z.string().trim().refine((v) => nepalMobile.test(v), 'Enter a valid Nepal mobile number'),
   email: z.string().trim().min(1, 'Enter your email').refine((v) => emailPattern.test(v), 'Enter a valid email'),
   province: z.string().min(1, 'Choose your province'),
-  branch: z.string().min(1, 'Choose a branch'),
+  branch: z.string().min(1, 'Choose your branch'), // branch id from GET /branches
   address: z.string().trim().min(5, 'Enter your address'),
   occupation: z.string().trim().max(100).optional(),
   motivation: z.string().trim().max(500, 'Keep it under 500 characters').optional(),

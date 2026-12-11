@@ -1,7 +1,8 @@
 import { Controller, useForm } from 'react-hook-form'
 import { zodResolver } from '@hookform/resolvers/zod'
-import { useMutation } from '@tanstack/react-query'
+import { useMutation, useQuery } from '@tanstack/react-query'
 import { membershipApi } from '@/api/membership'
+import { publicApi } from '@/api/admin'
 import { applyServerErrors } from '@/utils/apiErrors'
 import TextField from '@/components/form/TextField'
 import TextAreaField from '@/components/form/TextAreaField'
@@ -10,7 +11,7 @@ import CheckboxField from '@/components/form/CheckboxField'
 import FormAlert from '@/components/form/FormAlert'
 import Button from '@/components/ui/Button'
 import { membershipSchema } from '@/features/membership/schemas'
-import { branchChoices, provinceChoices } from '@/features/membership/membershipData'
+import { provinceChoices } from '@/features/membership/membershipData'
 
 const Fieldset = ({ legend, children }) => (
   <fieldset className="flex flex-col gap-5">
@@ -28,10 +29,24 @@ export default function MembershipForm({ onDone }) {
     },
   })
 
+  const branchList = useQuery({ queryKey: ['public-branches'], queryFn: publicApi.branches, staleTime: 10 * 60 * 1000 })
+  const branchChoices = [
+    { value: '', label: branchList.isPending ? 'Loading branches...' : 'Select branch' },
+    ...(branchList.data ?? []).map((b) => ({ value: String(b.id), label: `${b.name} (${b.district})` })),
+  ]
+
   const apply = useMutation({
     mutationFn: ({ declaration, ...payload }) => membershipApi.apply(payload),
     onSuccess: (data, vars) => { onDone({ reference: data?.reference, email: vars.email }) },
-    onError: (err) => applyServerErrors(err, setError),
+    onError: (err) => {
+      // The API names two fields differently from the form.
+      const errors = err?.response?.data?.errors
+      if (errors) {
+        if (errors.date_of_birth) { errors.dob = errors.date_of_birth; delete errors.date_of_birth }
+        if (errors.branch_id) { errors.branch = errors.branch_id; delete errors.branch_id }
+      }
+      applyServerErrors(err, setError)
+    },
   })
 
   const select = (name, label, options) => (
@@ -58,7 +73,7 @@ export default function MembershipForm({ onDone }) {
       <Fieldset legend="2. Where do you live?">
         <div className="grid gap-5 sm:grid-cols-2">
           {select('province', 'Province', provinceChoices)}
-          {select('branch', 'Preferred branch', branchChoices)}
+          {select('branch', 'Your branch', branchChoices)}
         </div>
         <TextField label="Address" autoComplete="street-address" hint="District, municipality, ward and tole." error={errors.address?.message} {...register('address')} />
       </Fieldset>

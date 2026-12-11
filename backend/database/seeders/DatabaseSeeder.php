@@ -8,10 +8,10 @@ class DatabaseSeeder extends Seeder
 {
     public function run(): void
     {
-        $this->call(RoleSeeder::class); // real data, safe everywhere
+        $this->call([RoleSeeder::class, BranchSeeder::class]); // real data, safe everywhere
 
         if (! app()->isProduction()) {
-            $this->call(DemoUserSeeder::class);
+            $this->call([DemoUserSeeder::class, ApplicationSeeder::class]);
         }
     }
 }

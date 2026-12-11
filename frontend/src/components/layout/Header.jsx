@@ -112,9 +112,7 @@ export default function Header() {
               </div>
 
               <div className="hidden flex-col items-end gap-3 text-right lg:flex">
-                <span className="text-sm font-semibold drop-shadow">
-                  {siteConfig.regNo}
-                </span>
+                
                 {/* Replace with the organization's seal / emblem image */}
                 <div className="flex h-24 w-24 items-center justify-center rounded-full border-2 border-dashed border-white/60 text-xs text-white/80">
                   Seal

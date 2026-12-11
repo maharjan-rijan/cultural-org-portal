@@ -5,6 +5,7 @@ namespace App\Http\Resources;
 use App\Support\Permissions;
 use Illuminate\Http\Request;
 use Illuminate\Http\Resources\Json\JsonResource;
+use Illuminate\Support\Facades\Storage;
 
 /** @mixin \App\Models\User */
 class UserResource extends JsonResource
@@ -18,7 +19,7 @@ class UserResource extends JsonResource
             'name'               => $this->name,
             'email'              => $this->email,
             'phone'              => $this->phone,
-            'avatar_url'         => $this->avatar_path ? url('storage/' . $this->avatar_path) : null,
+            'avatar_url'         => $this->avatar_path ? Storage::url($this->avatar_path) : null,
             'gender'             => $this->gender,
             'date_of_birth'      => $this->date_of_birth?->toDateString(),
             'occupation'         => $this->occupation,
@@ -32,6 +33,7 @@ class UserResource extends JsonResource
             ],
             'member_no'          => $this->member_no,
             'branch_id'          => $this->branch_id,
+            'branch'             => $this->branch ? ['id' => $this->branch->id, 'name' => $this->branch->name] : null,
             'status'             => $this->status,
             'roles'              => $roles,                          // the React app reads this
             'permissions'        => Permissions::forRoles($roles),

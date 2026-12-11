@@ -1,11 +1,11 @@
 // REPLACES existing file. Replace values with real ones (later: load from the /settings API).
 export const siteConfig = {
-  name: "Your Organization",
-  nameNative: "तपाईंको संस्था",
+  name: "National Newa Language, Script and Cultural Preservation Organization",
+  nameNative: "राष्ट्रिय नेवाः भाषा, लिपि तथा सांस्कृतिक संरक्षण संस्था",
   tagline: "Heritage · Language · Community",
-  motto: "[Short motto of the organization]",
-  subtitle: "Central Committee, [Location]",
-  logoUrl: "/frontend/src/assets/image/logo/Newa-Logo.png",
+  motto: "हाम्रो पहिचान, हाम्रो भाषा, हाम्रो कला र संस्कृतिको संरक्षण",
+  subtitle: "Central Committee, Kathmandu",
+  logoUrl: "/frontend/src/assets/icons/logo.png",
   description:
     "Promoting identity, language, art and festivals of our community, from the center to the ward level.",
   contact: {

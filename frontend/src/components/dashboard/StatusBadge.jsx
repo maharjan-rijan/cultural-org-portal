@@ -3,8 +3,9 @@ const tones = {
   success: 'bg-emerald-500', warning: 'bg-amber-500', danger: 'bg-primary', neutral: 'bg-muted',
 }
 const map = {
-  approved: 'success', active: 'success', paid: 'success', published: 'success',
-  pending: 'warning', review: 'warning', draft: 'neutral', expired: 'danger', rejected: 'danger', overdue: 'danger',
+  approved: 'success', active: 'success', published: 'success',
+  pending: 'warning', review: 'warning', draft: 'neutral', ended: 'neutral',
+  rejected: 'danger', suspended: 'danger',
 }
 
 export default function StatusBadge({ status }) {

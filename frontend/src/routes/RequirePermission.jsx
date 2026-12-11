@@ -1,7 +1,7 @@
 import { Navigate, Outlet, useLocation } from 'react-router-dom'
 import { useAuth } from '@/store/AuthContext'
 import { can } from '@/config/permissions'
-import ForbiddenPage from '@/pages/ForbiddenPage'
+import ForbiddenPage from '@/pages/NotFoundPage'
 
 /** Layout route guard: signed in + allowed. <RequirePermission permission="admin.access" /> */
 export default function RequirePermission({ permission }) {

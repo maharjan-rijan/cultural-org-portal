@@ -1,82 +1,78 @@
 import { Link } from 'react-router-dom'
+import { useQuery } from '@tanstack/react-query'
 import { useAuth } from '@/store/AuthContext'
 import { can, roleLabel } from '@/config/permissions'
+import { adminApi, errorText } from '@/api/admin'
 import DashHeader from '@/components/dashboard/DashHeader'
 import Panel from '@/components/dashboard/Panel'
 import StatCard from '@/components/dashboard/StatCard'
 import BarChart from '@/components/dashboard/BarChart'
 import DataTable from '@/components/dashboard/DataTable'
 import StatusBadge from '@/components/dashboard/StatusBadge'
-import { activity, applications, byProvince, growth, stats } from '@/features/dashboard/dashboardData'
-
-// Which stat cards each permission may see
-const cards = [
-  { permission: 'members.view', label: 'Total members', value: stats.members.toLocaleString(), icon: 'users', note: '+236 this month' },
-  { permission: 'applications.manage', label: 'Pending applications', value: stats.pendingApplications, icon: 'clipboard', note: 'Waiting for review' },
-  { permission: 'posts.manage', label: 'Published posts', value: stats.publishedPosts, icon: 'news', note: '3 waiting for review' },
-  { permission: 'payments.view', label: 'Revenue this month', value: stats.revenue, icon: 'wallet', note: `${stats.overduePayments} overdue renewals` },
-]
 
 const quick = [
-  { permission: 'applications.manage', label: 'Review applications', to: '/admin/applications' },
-  { permission: 'posts.manage', label: 'Manage news and content', to: '/admin/content' },
-  { permission: 'payments.view', label: 'View payments', to: '/admin/payments' },
-  { permission: 'users.manage', label: 'Manage users and roles', to: '/admin/users' },
+  { permission: 'applications.review', label: 'Applications', to: '/admin/applications' },
   { permission: 'members.view', label: 'Browse members', to: '/admin/members' },
+  { permission: 'positions.review', label: 'Positions', to: '/admin/positions' },
+  { permission: 'branch.update', label: 'Edit branch details', to: '/admin/branch' },
+  { permission: 'posts.manage', label: 'News and content', to: '/admin/content' },
+  { permission: 'users.manage', label: 'Users and roles', to: '/admin/users' },
 ]
 
 export default function AdminOverviewPage() {
   const { user } = useAuth()
-  const visibleCards = cards.filter((c) => can(user, c.permission))
+  const { data, isPending, isError, error } = useQuery({ queryKey: ['summary'], queryFn: adminApi.summary })
   const actions = quick.filter((q) => can(user, q.permission))
-  const recent = applications.slice(0, 5)
+
+  const cards = data ? [
+    { permission: 'members.view', label: 'Members', value: data.members, icon: 'users', note: `${data.active_members} active` },
+    { permission: 'applications.review', label: 'Pending applications', value: data.pending_applications, icon: 'clipboard', note: 'Waiting for the branch admin' },
+    { permission: 'positions.review', label: 'Pending nominations', value: data.pending_positions, icon: 'badge', note: 'Waiting for the admin' },
+    { permission: 'positions.review', label: 'Office holders', value: data.active_positions, icon: 'shield', note: 'Current appointments' },
+  ].filter((c) => can(user, c.permission)) : []
 
   return (
     <>
-      <DashHeader title={`Welcome, ${user?.name ?? ''}`} subtitle={`Signed in as ${roleLabel(user)}`} />
+      <DashHeader title={`Welcome, ${user?.name ?? ''}`} subtitle={`Signed in as ${roleLabel(user)}${data ? ` · ${data.scope.label}` : ''}`} />
 
-      {visibleCards.length > 0 && (
-        <div className="mb-6 grid gap-4 sm:grid-cols-2 xl:grid-cols-4">
-          {visibleCards.map((c) => <StatCard key={c.label} {...c} />)}
-        </div>
-      )}
+      {isPending && <p role="status" className="text-muted">Loading...</p>}
+      {isError && <p role="alert" className="font-semibold text-link">{errorText(error)}</p>}
 
-      <div className="grid gap-6 xl:grid-cols-[1.4fr_1fr]">
-        <div className="flex flex-col gap-6">
-          {can(user, 'members.view') && (
-            <>
-              <Panel title="New members per month"><BarChart data={growth} title="New members per month" /></Panel>
-              <Panel title="Members by province"><BarChart data={byProvince} title="Members by province" /></Panel>
-            </>
+      {data && (
+        <>
+          {cards.length > 0 && (
+            <div className="mb-6 grid gap-4 sm:grid-cols-2 xl:grid-cols-4">
+              {cards.map((c) => <StatCard key={c.label} {...c} />)}
+            </div>
           )}
-          {can(user, 'applications.manage') && (
-            <Panel title="Latest applications" action={{ to: '/admin/applications', label: 'View all' }}>
-              <DataTable caption="Latest membership applications" rows={recent} columns={[
-                { key: 'name', header: 'Applicant' },
-                { key: 'branch', header: 'Branch' },
-                { key: 'status', header: 'Status', render: (r) => <StatusBadge status={r.status} /> },
-              ]} />
+
+          <div className="grid gap-6 xl:grid-cols-[1.4fr_1fr]">
+            <div className="flex flex-col gap-6">
+              {data.by_branch.length > 0 && (
+                <Panel title="Members by branch"><BarChart data={data.by_branch.map((b) => ({ label: b.name.replace(' Branch', '').slice(0, 6), value: b.members }))} title="Members by branch" /></Panel>
+              )}
+              {can(user, 'applications.review') && (
+                <Panel title="Latest applications" action={{ to: '/admin/applications', label: 'View all' }}>
+                  <DataTable caption="Latest membership applications" rows={data.latest_applications} empty="No applications yet."
+                    columns={[
+                      { key: 'name', header: 'Applicant' },
+                      { key: 'branch', header: 'Branch', render: (r) => r.branch?.name ?? '-' },
+                      { key: 'status', header: 'Status', render: (r) => <StatusBadge status={r.status} /> },
+                    ]} />
+                </Panel>
+              )}
+            </div>
+
+            <Panel title="Quick actions">
+              {actions.length ? (
+                <ul className="flex flex-col gap-1">
+                  {actions.map((a) => <li key={a.to}><Link to={a.to} className="flex min-h-11 items-center rounded-xl px-3 font-semibold hover:bg-soft">{a.label}</Link></li>)}
+                </ul>
+              ) : <p className="text-muted">No actions for your role yet.</p>}
             </Panel>
-          )}
-        </div>
-
-        <div className="flex flex-col gap-6">
-          <Panel title="Quick actions">
-            {actions.length ? (
-              <ul className="flex flex-col gap-1">
-                {actions.map((a) => <li key={a.to}><Link to={a.to} className="flex min-h-11 items-center rounded-xl px-3 font-semibold hover:bg-soft">{a.label}</Link></li>)}
-              </ul>
-            ) : <p className="text-muted">No actions for your role yet.</p>}
-          </Panel>
-          <Panel title="Recent activity">
-            <ul className="flex flex-col gap-4">
-              {activity.map((a) => (
-                <li key={a.id} className="border-l-2 border-line pl-4"><p>{a.text}</p><p className="text-xs text-muted">{a.time}</p></li>
-              ))}
-            </ul>
-          </Panel>
-        </div>
-      </div>
+          </div>
+        </>
+      )}
     </>
   )
 }

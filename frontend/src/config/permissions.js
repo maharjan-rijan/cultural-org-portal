@@ -1,31 +1,62 @@
-// Role -> permission map used by the UI. The Laravel API must enforce the same rules (policies / gates);
-// hiding a button in React is only a convenience, never the security.
+// Role -> permission map used by the UI. Mirrors app/Support/Permissions.php in Laravel.
+// The API enforces the same rules; hiding a button here is only a convenience, never the security.
 export const STAFF_ROLES = [
-  'super-admin', 'admin', 'content-editor', 'reviewer',
-  'event-manager', 'membership-officer', 'finance-officer', 'chapter-admin',
-]
+  "super-admin",
+  "admin",
+  "content-editor",
+  "reviewer",
+  "event-manager",
+  "membership-officer",
+  "chapter-admin",
+];
 
 export const ROLE_LABELS = {
-  'super-admin': 'Super admin', admin: 'Admin', 'content-editor': 'Content editor', reviewer: 'Reviewer',
-  'event-manager': 'Event manager', 'membership-officer': 'Membership officer',
-  'finance-officer': 'Finance officer', 'chapter-admin': 'Branch admin', member: 'Member',
-}
+  "super-admin": "Super admin",
+  admin: "Admin",
+  "content-editor": "Content editor",
+  reviewer: "Reviewer",
+  "event-manager": "Event manager",
+  "membership-officer": "Membership officer",
+  "chapter-admin": "Branch admin",
+  member: "Member",
+};
 
 const PERMISSIONS = {
-  'admin.access': STAFF_ROLES,
-  'member.access': ['member', ...STAFF_ROLES],
-  'applications.manage': ['admin', 'membership-officer', 'chapter-admin'],
-  'members.view': ['admin', 'membership-officer', 'chapter-admin', 'finance-officer', 'event-manager'],
-  'posts.manage': ['admin', 'content-editor', 'reviewer'],
-  'payments.view': ['admin', 'finance-officer'],
-  'users.manage': ['admin'],
-}
+  "admin.access": STAFF_ROLES,
+  "member.access": ["member", ...STAFF_ROLES],
 
-/** can(user, 'payments.view'). Super admin passes every check. */
+  // General membership applications: a branch admin decides, an admin only reviews.
+  "applications.review": ["admin", "membership-officer", "chapter-admin"],
+  "applications.decide": ["chapter-admin"],
+
+  // Members list: admins see everyone, a branch admin only their branch.
+  "members.view": [
+    "admin",
+    "membership-officer",
+    "chapter-admin",
+    "event-manager",
+  ],
+  "members.manage": ["admin", "chapter-admin"],
+
+  // Organizers, office managers, advisors, executive members: a branch admin nominates, an admin decides.
+  "positions.review": ["admin", "chapter-admin"],
+  "positions.nominate": ["chapter-admin"],
+  "positions.manage": ["admin"],
+
+  "branch.update": ["admin", "chapter-admin"],
+  "posts.manage": ["admin", "content-editor", "reviewer"],
+  "events.manage": ["admin", "event-manager"],
+  "organization.manage": ["admin"],
+  "users.manage": ["admin"],
+  "settings.manage": ["admin"],
+};
+
+/** can(user, 'positions.manage'). Super admin passes every check. */
 export function can(user, permission) {
-  const roles = user?.roles ?? []
-  if (roles.includes('super-admin')) return true
-  return roles.some((r) => PERMISSIONS[permission]?.includes(r))
+  const roles = user?.roles ?? [];
+  if (roles.includes("super-admin")) return true;
+  return roles.some((r) => PERMISSIONS[permission]?.includes(r));
 }
 
-export const roleLabel = (user) => (user?.roles ?? []).map((r) => ROLE_LABELS[r] ?? r).join(', ') || 'Member'
+export const roleLabel = (user) =>
+  (user?.roles ?? []).map((r) => ROLE_LABELS[r] ?? r).join(", ") || "Member";
