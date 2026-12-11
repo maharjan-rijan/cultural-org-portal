@@ -15,7 +15,8 @@ import Container from "@/components/common/Container";
 import Button from "@/components/ui/Button";
 import Icon from "@/components/ui/Icon";
 import Logo from "@/components/layout/Logo";
-import SkylineBackdrop from "@/components/common/SkylineBackdrop";
+import headerBg from "@/assets/image/header-bg.webp";
+import headerBgSmall from "@/assets/image/header-bg-sm.webp";
 
 const linkCls = (active) =>
   cx(
@@ -58,52 +59,64 @@ export default function Header() {
     <Disclosure as="header" className="border-b border-line bg-surface">
       {({ open, close }) => (
         <>
-          {/* Secondary header (masthead) */}
-          <div className="relative overflow-hidden border-b border-line">
-            <SkylineBackdrop className="pointer-events-none absolute inset-x-0 bottom-0 h-full w-full text-accent opacity-[.22]" />
+          {/* Secondary header (masthead) with sunset photo background */}
+          <div className="relative isolate overflow-hidden border-b border-line bg-[#2a0f5c]">
+            <picture>
+              <source media="(min-width: 768px)" srcSet={headerBg} />
+              <img
+                src={headerBgSmall}
+                alt=""
+                aria-hidden="true"
+                fetchPriority="high"
+                className="absolute inset-0 -z-20 h-full w-full object-cover object-[50%_65%]"
+              />
+            </picture>
+            {/* Dark veil keeps white text readable on the bright sunset */}
             <div
               aria-hidden="true"
-              className="pointer-events-none absolute inset-0 bg-linear-to-b from-surface/80 via-transparent to-transparent"
+              className="absolute inset-0 -z-10 bg-linear-to-b from-black/60 via-black/30 to-black/10"
             />
-            <Container className="relative grid items-center gap-4 py-3 lg:grid-cols-[170px_1fr_170px] lg:py-6">
+
+            <Container className="grid items-center gap-4 py-4 text-white lg:grid-cols-[170px_1fr_170px] lg:py-7">
               <Link
                 to="/"
                 className="flex items-center gap-3 lg:justify-self-start"
               >
-                <Logo size={64} />
+                <Logo size={64} light />
                 <span className="flex flex-col leading-tight lg:hidden">
-                  <span className="font-head text-lg font-bold">
+                  <span className="font-head text-lg font-bold drop-shadow">
                     {siteConfig.name}
                   </span>
-                  <span className="text-[11px] uppercase tracking-[.08em] text-muted">
+                  <span className="text-[11px] uppercase tracking-[.08em] text-white/85">
                     {siteConfig.tagline}
                   </span>
                 </span>
               </Link>
 
-              <div className="hidden flex-col items-center gap-1 text-center lg:flex">
-                <span className="rounded-full bg-band px-6 py-1 text-sm font-bold text-on-band">
+              <div className="hidden flex-col items-center gap-1.5 text-center lg:flex">
+                <span className="rounded-full border border-white/40 bg-white/15 px-6 py-1 text-sm font-bold backdrop-blur">
                   {siteConfig.tagline}
                 </span>
-                <p className="max-w-[640px] font-deva py-1 text-[15px] font-semibold leading-snug text-link">
+                <p className="max-w-[640px] font-deva text-[15px] font-semibold leading-snug text-white/95 drop-shadow">
                   {siteConfig.motto}
                 </p>
-                <p className="font-display text-[clamp(24px,3.8vw,40px)]  leading-tight text-primary drop-shadow-sm">
+                <p className="font-ranjana text-[clamp(38px,4.8vw,60px)] leading-tight text-red-500 drop-shadow-[0_2px_6px_rgba(0,0,0,.55)]">
                   {siteConfig.nameNative}
                 </p>
-                <p translate="no" className=" font-ranjana text-[clamp(24px,2.8vw,40px)] leading-tight text-primary drop-shadow-sm">
-                  {siteConfig.nameNative}
-                </p>
-
-                <p className="font-head text-xl font-bold uppercase tracking-[.2em] text-link">
+                <p className="font-head text-xl font-bold uppercase tracking-[.2em] drop-shadow">
                   {siteConfig.name}
                 </p>
-                <p className="text-sm text-muted">{siteConfig.subtitle}</p>
+                <p className="text-sm text-white/90 drop-shadow">
+                  {siteConfig.subtitle}
+                </p>
               </div>
 
               <div className="hidden flex-col items-end gap-3 text-right lg:flex">
+                <span className="text-sm font-semibold drop-shadow">
+                  {siteConfig.regNo}
+                </span>
                 {/* Replace with the organization's seal / emblem image */}
-                <div className="flex h-24 w-24 items-center justify-center rounded-full border-2 border-dashed border-line text-xs text-muted">
+                <div className="flex h-24 w-24 items-center justify-center rounded-full border-2 border-dashed border-white/60 text-xs text-white/80">
                   Seal
                 </div>
               </div>
