@@ -1,35 +1,44 @@
 <?php
 
 use Illuminate\Database\Migrations\Migration;
-use Illuminate\Database\Schema\Blueprint;
+use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Schema;
 
+/**
+ * The one role-related migration. It replaces your own "create roles / role_user" migration:
+ * roles now live in spatie/laravel-permission's tables (roles, model_has_roles), created by its own migration.
+ *
+ * Here: staff accounts that already exist get a membership ID and a one-year validity, so their ID card works.
+ */
 return new class extends Migration
 {
+    private const STAFF = ['super-admin', 'admin', 'content-editor', 'reviewer', 'event-manager', 'membership-officer', 'chapter-admin'];
+
     public function up(): void
     {
-        // Skips any table your project already has, so this is safe to run on an existing database.
-        if (! Schema::hasTable('roles')) {
-            Schema::create('roles', function (Blueprint $table) {
-                $table->id();
-                $table->string('name');
-                $table->string('slug')->unique();
-
-                $table->timestamps();
-            });
+        // Spatie's tables have roles.guard_name; your old custom table (with slug) does not.
+        if (! Schema::hasTable('roles') || ! Schema::hasColumn('roles', 'guard_name') || ! Schema::hasTable('model_has_roles')) {
+            return;
         }
 
-        if (! Schema::hasTable('role_user')) {
-            Schema::create('role_user', function (Blueprint $table) {
-                $table->foreignId('role_id')->constrained()->cascadeOnDelete();
-                $table->foreignId('user_id')->constrained()->cascadeOnDelete();
-                $table->primary(['role_id', 'user_id']);
-            });
+        $ids = DB::table('users')
+            ->join('model_has_roles', fn($j) => $j->on('model_has_roles.model_id', '=', 'users.id')->where('model_has_roles.model_type', 'App\\Models\\User'))
+            ->join('roles', 'roles.id', '=', 'model_has_roles.role_id')
+            ->whereIn('roles.name', self::STAFF)
+            ->whereNull('users.member_no')
+            ->distinct()->pluck('users.id');
+
+        foreach ($ids as $id) {
+            DB::table('users')->where('id', $id)->update([
+                'member_no'             => 'GM-' . str_pad((string) $id, 4, '0', STR_PAD_LEFT),
+                'member_since'          => today(),
+                'membership_expires_at' => today()->addYear(),
+            ]);
         }
     }
 
     public function down(): void
     {
-        // Left empty on purpose: these tables may belong to an earlier migration.
+        // Nothing to undo: the IDs stay.
     }
 };

@@ -12,7 +12,7 @@ use App\Http\Controllers\Api\Auth\EmailVerificationController;
 use App\Http\Controllers\Api\Member\ProfileController;
 use App\Http\Controllers\Api\Site\BranchController;
 use App\Http\Controllers\Api\Site\MembershipApplicationController;
-use App\Http\Controllers\Api\V1\Auth\PasswordResetController;
+use App\Http\Controllers\Api\Auth\PasswordResetController;
 use Illuminate\Support\Facades\Route;
 
 // Every URL below starts with /api/v1  (for example POST /api/v1/auth/login).
@@ -66,7 +66,7 @@ Route::prefix('v1')->group(function () {
         // Anyone with a staff role. Each block adds the one permission it needs.
         Route::prefix('admin')->name('admin.')->middleware('can:admin.access')->group(function () {
 
-            Route::get('ping', fn () => ['ok' => true])->name('ping');
+            Route::get('ping', fn() => ['ok' => true])->name('ping');
             Route::get('summary', [DashboardController::class, 'summary'])->name('summary'); // numbers are limited to the viewer's branch
 
             /* ------------------------------------ Membership applications
@@ -81,6 +81,7 @@ Route::prefix('v1')->group(function () {
             Route::middleware('can:members.view')->group(function () {
                 Route::get('members', [AdminMemberController::class, 'index'])->name('members.index');
             });
+            Route::post('members/{user}/renew', [AdminMemberController::class, 'renew'])->middleware('can:members.manage')->name('members.renew');
             Route::patch('members/{user}/status', [AdminMemberController::class, 'setStatus'])->middleware('can:members.manage')->name('members.status');
 
             /* ------------------------------------ Positions: organizer, office manager, advisor, executive */

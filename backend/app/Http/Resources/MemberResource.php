@@ -23,7 +23,7 @@ class MemberResource extends JsonResource
             'name'        => $this->name,
             'email'       => $this->email,
             'phone'       => $this->phone,
-            'avatar_url'  => $this->avatar_path ? Storage::url($this->avatar_path) : null,
+            'avatar_url'  => $this->avatar_path ? url('storage/' . $this->avatar_path) : null,
             'status'      => $this->status,
             'gender'      => $this->gender,
             'occupation'  => $this->occupation,
@@ -31,16 +31,19 @@ class MemberResource extends JsonResource
             'district'    => $this->district,
             'address'     => $this->address,
             'branch'      => $this->branch ? ['id' => $this->branch->id, 'name' => $this->branch->name] : null,
-            'joined_at'   => $this->created_at?->toDateString(),
+            'joined_at'   => ($this->member_since ?? $this->created_at)?->toDateString(),
+            'expires_at'  => $this->membership_expires_at?->toDateString(),
+            'membership'  => $this->membership_expires_at === null ? null : ($this->membershipIsValid() ? 'valid' : 'expired'),
             'positions'   => $this->positions
                 ->whereNull('ended_at')
-                ->map(fn ($p) => ['id' => $p->id, 'position' => $p->position, 'label' => MemberPosition::POSITIONS[$p->position] ?? $p->position])
+                ->map(fn($p) => ['id' => $p->id, 'position' => $p->position, 'label' => MemberPosition::POSITIONS[$p->position] ?? $p->position])
                 ->values(),
             // Suspend / reactivate: only plain members, only in your own scope, never yourself.
             'can_manage'  => $viewer->can('members.manage')
                 && $isPlainMember
                 && $viewer->id !== $this->id
                 && Access::canAccessBranch($viewer, $this->branch_id),
+            'can_renew'   => $viewer->can('members.manage') && Access::canAccessBranch($viewer, $this->branch_id),
         ];
     }
 }

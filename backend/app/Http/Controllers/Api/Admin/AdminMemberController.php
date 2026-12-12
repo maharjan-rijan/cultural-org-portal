@@ -29,6 +29,18 @@ class AdminMemberController extends Controller
         return MemberResource::collection($query->orderBy('name')->paginate(15));
     }
 
+    /** POST /admin/members/{user}/renew   adds one year (from today, or from the current expiry if that is later) */
+    public function renew(Request $request, User $user): MemberResource
+    {
+        abort_unless($user->member_no !== null, 404);
+        abort_unless(Access::canAccessBranch($request->user(), $user->branch_id), 403, 'This member belongs to another branch.');
+
+        $from = ($user->membership_expires_at && $user->membership_expires_at->isFuture()) ? $user->membership_expires_at : today();
+        $user->forceFill(['membership_expires_at' => $from->copy()->addYear(), 'member_since' => $user->member_since ?? today()])->save();
+
+        return new MemberResource($user->load(['branch', 'positions']));
+    }
+
     /** PATCH /admin/members/{user}/status  { status: active|suspended } */
     public function setStatus(Request $request, User $user): MemberResource
     {

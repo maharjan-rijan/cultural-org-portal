@@ -9,6 +9,7 @@ export const adminApi = {
   decideApplication: (id, payload) => api.post(`/admin/applications/${id}/decision`, payload).then((r) => r.data),
 
   members: (params) => get('/admin/members', params),
+  renewMember: (id) => api.post(`/admin/members/${id}/renew`).then((r) => r.data),
   setMemberStatus: (id, status) => api.patch(`/admin/members/${id}/status`, { status }).then((r) => r.data),
 
   positions: (params) => get('/admin/positions', params),

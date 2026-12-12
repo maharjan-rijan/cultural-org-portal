@@ -33,6 +33,8 @@ class User extends Authenticatable implements MustVerifyEmail
             'phone_verified_at' => 'datetime',
             'last_login_at'     => 'datetime',
             'date_of_birth'     => 'date',
+            'member_since'      => 'date',
+            'membership_expires_at' => 'date',
             'ward_no'           => 'integer',
             'password'          => 'hashed',
         ];
@@ -48,6 +50,22 @@ class User extends Authenticatable implements MustVerifyEmail
     public function positions(): HasMany
     {
         return $this->hasMany(MemberPosition::class);
+    }
+
+    /** Membership is valid while today is on or before the expiry date. */
+    public function membershipIsValid(): bool
+    {
+        return $this->membership_expires_at !== null && $this->membership_expires_at->copy()->endOfDay()->isFuture();
+    }
+
+    /** Give this account a membership ID and a one-year validity (staff accounts get a card too). Does nothing if it already has them. */
+    public function issueMembership(): void
+    {
+        $this->forceFill([
+            'member_no'             => $this->member_no ?? 'GM-'.str_pad((string) $this->id, 4, '0', STR_PAD_LEFT),
+            'member_since'          => $this->member_since ?? today(),
+            'membership_expires_at' => $this->membership_expires_at ?? today()->addYear(),
+        ])->save();
     }
 
     public function isActive(): bool

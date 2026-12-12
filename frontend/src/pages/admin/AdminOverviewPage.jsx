@@ -9,6 +9,7 @@ import StatCard from '@/components/dashboard/StatCard'
 import BarChart from '@/components/dashboard/BarChart'
 import DataTable from '@/components/dashboard/DataTable'
 import StatusBadge from '@/components/dashboard/StatusBadge'
+import MembershipCardPortrait from '@/features/membership/MembershipCardPortrait'
 
 const quick = [
   { permission: 'applications.review', label: 'Applications', to: '/admin/applications' },
@@ -46,30 +47,33 @@ export default function AdminOverviewPage() {
             </div>
           )}
 
-          <div className="grid gap-6 xl:grid-cols-[1.4fr_1fr]">
-            <div className="flex flex-col gap-6">
-              {data.by_branch.length > 0 && (
-                <Panel title="Members by branch"><BarChart data={data.by_branch.map((b) => ({ label: b.name.replace(' Branch', '').slice(0, 6), value: b.members }))} title="Members by branch" /></Panel>
-              )}
-              {can(user, 'applications.review') && (
-                <Panel title="Latest applications" action={{ to: '/admin/applications', label: 'View all' }}>
-                  <DataTable caption="Latest membership applications" rows={data.latest_applications} empty="No applications yet."
-                    columns={[
-                      { key: 'name', header: 'Applicant' },
-                      { key: 'branch', header: 'Branch', render: (r) => r.branch?.name ?? '-' },
-                      { key: 'status', header: 'Status', render: (r) => <StatusBadge status={r.status} /> },
-                    ]} />
-                </Panel>
-              )}
-            </div>
-
+          {/* Row 1: portrait ID card (links to the Membership page) next to Quick actions */}
+          <div className="mb-6 grid items-start gap-6 md:grid-cols-[auto_1fr]">
+            {user?.member_no && <MembershipCardPortrait user={user} />}
             <Panel title="Quick actions">
               {actions.length ? (
-                <ul className="flex flex-col gap-1">
+                <ul className="grid gap-1 sm:grid-cols-1">
                   {actions.map((a) => <li key={a.to}><Link to={a.to} className="flex min-h-11 items-center rounded-xl px-3 font-semibold hover:bg-soft">{a.label}</Link></li>)}
                 </ul>
               ) : <p className="text-muted">No actions for your role yet.</p>}
             </Panel>
+          </div>
+
+          {/* Full width */}
+          <div className="flex flex-col gap-6">
+            {data.by_branch.length > 0 && (
+              <Panel title="Members by branch"><BarChart data={data.by_branch.map((b) => ({ label: b.name.replace(' Branch', '').slice(0, 6), value: b.members }))} title="Members by branch" /></Panel>
+            )}
+            {can(user, 'applications.review') && (
+              <Panel title="Latest applications" action={{ to: '/admin/applications', label: 'View all' }}>
+                <DataTable caption="Latest membership applications" rows={data.latest_applications} empty="No applications yet."
+                  columns={[
+                    { key: 'name', header: 'Applicant' },
+                    { key: 'branch', header: 'Branch', render: (r) => r.branch?.name ?? '-' },
+                    { key: 'status', header: 'Status', render: (r) => <StatusBadge status={r.status} /> },
+                  ]} />
+              </Panel>
+            )}
           </div>
         </>
       )}

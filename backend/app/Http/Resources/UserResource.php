@@ -19,7 +19,7 @@ class UserResource extends JsonResource
             'name'               => $this->name,
             'email'              => $this->email,
             'phone'              => $this->phone,
-            'avatar_url'         => $this->avatar_path ? Storage::url($this->avatar_path) : null,
+            'avatar_url'         => $this->avatar_path ? url('storage/'.$this->avatar_path) : null,
             'gender'             => $this->gender,
             'date_of_birth'      => $this->date_of_birth?->toDateString(),
             'occupation'         => $this->occupation,
@@ -35,6 +35,13 @@ class UserResource extends JsonResource
             'branch_id'          => $this->branch_id,
             'branch'             => $this->branch ? ['id' => $this->branch->id, 'name' => $this->branch->name] : null,
             'status'             => $this->status,
+            'member_since'       => $this->member_since?->toDateString(),
+            'membership_expires_at' => $this->membership_expires_at?->toDateString(),
+            'membership'         => $this->membership_expires_at === null ? null : ($this->membershipIsValid() ? 'valid' : 'expired'),
+            // Latest application made with this e-mail: pending | approved | rejected | null (used by the "fill the form" pop-up)
+            'application_status' => $this->member_no ? null : \App\Models\MembershipApplication::where('email', $this->email)->latest('id')->value('status'),
+            'positions'          => $this->positions()->whereNull('ended_at')->pluck('position')
+                ->map(fn($p) => ['position' => $p, 'label' => \App\Models\MemberPosition::POSITIONS[$p] ?? $p])->values(),
             'roles'              => $roles,                          // the React app reads this
             'permissions'        => Permissions::forRoles($roles),
             'email_verified'     => $this->hasVerifiedEmail(),

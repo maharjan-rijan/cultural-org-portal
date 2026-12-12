@@ -32,19 +32,21 @@ class DemoUserSeeder extends Seeder
                 ['email' => $email],
                 ['name' => $name, 'phone' => $phone, 'password' => 'Password@123', 'status' => 'active', 'email_verified_at' => now()],
             );
-            $user->forceFill(['branch_id' => $branchId, 'member_no' => $memberNo])->save();
+            $user->forceFill(['branch_id' => $branchId, 'member_no' => $memberNo, 'member_since' => today()->subMonths(2), 'membership_expires_at' => today()->subMonths(2)->addYear()])->save();
             $user->syncRoles([$role]);
+            $user->issueMembership(); // every account has an ID card (staff get a generated number)
         }
 
         // Ordinary members spread over the Kathmandu and Pokhara branches (and a few others).
         $branchIds = Branch::pluck('id')->all();
         User::factory()->count(20)->create()->each(function (User $u, int $i) use ($branchIds) {
-            $u->forceFill(['branch_id' => $branchIds[$i % count($branchIds)], 'member_no' => 'GM-'.str_pad((string) $u->id, 4, '0', STR_PAD_LEFT)])->save();
+            $u->forceFill(['branch_id' => $branchIds[$i % count($branchIds)], 'member_no' => 'GM-'.str_pad((string) $u->id, 4, '0', STR_PAD_LEFT),
+                'member_since' => today()->subMonths(2), 'membership_expires_at' => today()->subMonths(2)->addYear()])->save();
             $u->assignRole('member');
         });
 
         User::updateOrCreate(['email' => 'suspended@example.org'], ['name' => 'Demo Suspended', 'phone' => '9800000010', 'password' => 'Password@123', 'status' => 'suspended', 'email_verified_at' => now()])
-            ->forceFill(['branch_id' => $kathmandu, 'member_no' => 'GM-9002'])->save();
+            ->forceFill(['branch_id' => $kathmandu, 'member_no' => 'GM-9002', 'member_since' => today()->subYears(2), 'membership_expires_at' => today()->subYear()])->save();
         User::where('email', 'suspended@example.org')->first()->syncRoles(['member']);
 
         // Registered on the website but not a member yet (no member number).

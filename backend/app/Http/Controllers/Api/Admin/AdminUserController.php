@@ -22,11 +22,11 @@ class AdminUserController extends Controller
         $users = User::query()
             ->whereKeyNot($request->user()->id)
             ->with('roles')
-            ->when($request->query('q'), fn ($q, $term) => $q->where(fn ($w) => $w
+            ->when($request->query('q'), fn($q, $term) => $q->where(fn($w) => $w
                 ->where('name', 'like', "%{$term}%")
                 ->orWhere('email', 'like', "%{$term}%")
                 ->orWhere('phone', 'like', "%{$term}%")))
-            ->when($request->query('role'), fn ($q, $role) => $q->role($role))
+            ->when($request->query('role'), fn($q, $role) => $q->role($role))
             ->orderBy('name')
             ->paginate(20);
 
@@ -44,11 +44,14 @@ class AdminUserController extends Controller
         ]);
 
         $user = User::create([
-            'name' => $data['name'], 'email' => mb_strtolower($data['email']), 'phone' => $data['phone'] ?? null,
+            'name' => $data['name'],
+            'email' => mb_strtolower($data['email']),
+            'phone' => $data['phone'] ?? null,
             'password' => Str::random(40), // nobody knows it; the person sets their own through the reset link
         ]);
         $user->forceFill(['email_verified_at' => now(), 'status' => 'active'])->save();
         $user->syncRoles([$data['role']]);
+        $user->issueMembership(); // staff get a membership ID card as well
 
         Password::sendResetLink(['email' => $user->email]);
 
@@ -79,6 +82,7 @@ class AdminUserController extends Controller
         ]);
 
         $user->syncRoles($data['roles']);
+        $user->issueMembership();
 
         return response()->json(['user' => new UserResource($user->load('roles'))]);
     }

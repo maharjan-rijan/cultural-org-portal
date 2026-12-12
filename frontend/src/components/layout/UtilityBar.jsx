@@ -4,8 +4,8 @@ import { Link, useNavigate } from 'react-router-dom'
 import { useTranslation } from 'react-i18next'
 import { useAuth } from '@/store/AuthContext'
 import { homeFor } from '@/utils/roles'
-import { todayAd, todayBs } from '@/utils/bsDate'
-import { todayNs } from '@/utils/nepalSambat'
+import { todayDates } from '@/utils/localDates'
+import { getLang } from '@/lib/googleTranslate'
 import Container from '@/components/common/Container'
 import Avatar from '@/components/common/Avatar'
 import LanguageSwitcher from '@/components/layout/LanguageSwitcher'
@@ -13,14 +13,13 @@ import ThemeToggle from '@/components/layout/ThemeToggle'
 
 const itemCls = 'flex min-h-11 w-full items-center px-4 text-left text-ink data-focus:bg-soft'
 
-/** Blue bar with BS / NS / AD dates, language, theme and the member login (or the signed-in user). */
+/** Blue bar with BS / NS / AD dates (English or Nepali, following the language switcher), language, theme and the member login (or the signed-in user). */
 export default function UtilityBar() {
   const { t } = useTranslation()
   const { user, signOut } = useAuth()
   const navigate = useNavigate()
-  const bs = useMemo(todayBs, [])
-  const ns = useMemo(() => todayNs(), [])
-  const ad = useMemo(() => todayAd(), [])
+  const lang = getLang() // the page reloads when the language changes, so reading it here is enough
+  const dates = useMemo(() => todayDates(lang), [lang])
 
   const logout = async () => { await signOut(); navigate('/', { replace: true }) }
 
@@ -29,12 +28,12 @@ export default function UtilityBar() {
       <Container className="flex min-h-11 flex-wrap items-center justify-between gap-x-4 gap-y-1 py-1 text-[13px]">
         {/* Dates are numbers and names that must not be machine-translated */}
         <p translate="no" className="flex flex-wrap items-center gap-x-2">
-          <span>{t('today')}</span>
+          <span>{dates.label}</span>
           <span aria-hidden="true">·</span>
-          {bs && <span>{bs} BS</span>}
-          {ns && <><span aria-hidden="true" className="opacity-60">|</span><span>{ns}</span></>}
+          {dates.bs && <span>{dates.bs}</span>}
+          {dates.ns && <><span aria-hidden="true" className="opacity-60">|</span><span>{dates.ns}</span></>}
           <span aria-hidden="true" className="opacity-60">|</span>
-          <span>{ad}</span>
+          <span>{dates.ad}</span>
         </p>
 
         <div className="flex flex-wrap items-center">

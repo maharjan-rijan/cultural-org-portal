@@ -5,7 +5,7 @@ const tones = {
 const map = {
   approved: 'success', active: 'success', published: 'success',
   pending: 'warning', review: 'warning', draft: 'neutral', ended: 'neutral',
-  rejected: 'danger', suspended: 'danger',
+  rejected: 'danger', suspended: 'danger', expired: 'danger',
 }
 
 export default function StatusBadge({ status }) {

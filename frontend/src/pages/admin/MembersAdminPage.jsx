@@ -37,6 +37,11 @@ export default function MembersAdminPage() {
     onSuccess: () => { setChanging(null); qc.invalidateQueries({ queryKey: ['members'] }); qc.invalidateQueries({ queryKey: ['summary'] }) },
   })
 
+  const renew = useMutation({
+    mutationFn: (m) => adminApi.renewMember(m.id),
+    onSuccess: () => qc.invalidateQueries({ queryKey: ['members'] }),
+  })
+
   const pick = (setter) => (v) => { setter(v); setPage(1) }
   const total = list.data?.meta?.total
   const branchOptions = [{ value: '', label: 'All branches' }, ...(branches.data ?? []).map((b) => ({ value: String(b.id), label: b.name }))]
@@ -48,12 +53,14 @@ export default function MembersAdminPage() {
     { key: 'branch', header: 'Branch', render: (m) => m.branch?.name ?? '-' },
     { key: 'positions', header: 'Position', render: (m) => m.positions.map((p) => p.label).join(', ') || 'General member' },
     { key: 'phone', header: 'Phone', render: (m) => m.phone ?? '-' },
-    { key: 'status', header: 'Status', render: (m) => <StatusBadge status={m.status} /> },
+    { key: 'expires_at', header: 'Expires', render: (m) => m.expires_at ?? '-' },
+    { key: 'status', header: 'Status', render: (m) => <StatusBadge status={m.membership === 'expired' ? 'expired' : m.status} /> },
     {
       key: 'actions', header: 'Actions',
       render: (m) => (
         <ActionMenu name={m.name} items={[
           { label: 'View details', onClick: () => setViewing(m) },
+          { label: 'Renew for 1 year', show: m.can_renew, onClick: () => renew.mutate(m) },
           { label: m.status === 'active' ? 'Suspend' : 'Reactivate', show: m.can_manage, onClick: () => setChanging(m) },
         ]} />
       ),
@@ -85,7 +92,7 @@ export default function MembersAdminPage() {
           ['Member no.', viewing.member_no], ['Status', viewing.status], ['Branch', viewing.branch?.name],
           ['Position', viewing.positions.map((p) => p.label).join(', ') || 'General member'],
           ['Email', viewing.email], ['Phone', viewing.phone], ['Gender', viewing.gender], ['Occupation', viewing.occupation],
-          ['Province', viewing.province], ['District', viewing.district], ['Joined', viewing.joined_at], ['Address', viewing.address],
+          ['Province', viewing.province], ['District', viewing.district], ['Member since', viewing.joined_at], ['Expires', viewing.expires_at], ['Address', viewing.address],
         ] : []} />
 
       <ConfirmDialog open={!!changing}
@@ -93,6 +100,7 @@ export default function MembersAdminPage() {
         text={changing ? (suspending ? `${changing.name} will be signed out and cannot sign in until reactivated.` : `${changing.name} can sign in again.`) : ''}
         confirmLabel={suspending ? 'Suspend' : 'Reactivate'}
         onConfirm={() => setStatusMut.mutate(changing)} onClose={() => setChanging(null)} />
+      {renew.isError && <p role="alert" className="mt-3 font-semibold text-link">{errorText(renew.error)}</p>}
       {setStatusMut.isError && <p role="alert" className="mt-3 font-semibold text-link">{errorText(setStatusMut.error)}</p>}
     </>
   )
