@@ -13,14 +13,8 @@ export const branchChoices = [
 ];
 
 export const steps = [
-  { title: "Fill in the form", text: "It takes about five minutes." },
-  {
-    title: "Branch review",
-    text: "The branch admin of your chosen branch checks the application.",
-  },
-  {
-    title: "Approval",
-    text: "You get an email with a link to set your password.",
-  },
-  { title: "Welcome", text: "Sign in to see your member number and profile." },
+  { title: "Fill in the form", text: "Choose your branch and fill up the membership form." },
+  { title: "Branch officer", text: "The membership officer of your branch receives it." },
+  { title: "Interview", text: "The officer sets an interview date and time. You get an email." },
+  { title: "Decision", text: "After the interview the officer approves or rejects your application." },
 ];

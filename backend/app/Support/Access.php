@@ -7,13 +7,14 @@ use Illuminate\Database\Eloquent\Builder;
 
 /**
  * Which branches may this staff member see?
- *   super-admin, admin, membership-officer, event-manager  -> every branch
- *   chapter-admin                                          -> only their own branch (users.branch_id)
+ *   super-admin, admin, event-manager                      -> every branch
+ *   chapter-admin, membership-officer                      -> only their own branch (users.branch_id)
  *   everyone else                                          -> nothing
  */
 final class Access
 {
-    private const ALL_BRANCHES = ['super-admin', 'admin', 'membership-officer', 'event-manager'];
+    private const ALL_BRANCHES = ['super-admin', 'admin', 'event-manager'];
+    private const ONE_BRANCH = ['chapter-admin', 'membership-officer'];
 
     public static function seesAllBranches(User $user): bool
     {
@@ -27,7 +28,7 @@ final class Access
             return null;
         }
 
-        return $user->hasRole('chapter-admin') ? ($user->branch_id ?? 0) : 0;
+        return $user->hasAnyRole(self::ONE_BRANCH) ? ($user->branch_id ?? 0) : 0;
     }
 
     public static function scope(Builder $query, User $user, string $column = 'branch_id'): Builder

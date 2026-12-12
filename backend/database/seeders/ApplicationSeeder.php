@@ -26,12 +26,23 @@ class ApplicationSeeder extends Seeder
 
         foreach ($people as $i => [$name, $email, $phone, $branch, $status]) {
             $app = MembershipApplication::create([
-                'name' => $name, 'email' => $email, 'phone' => $phone, 'date_of_birth' => '1995-04-12',
-                'province' => $branches[$branch]->province, 'branch_id' => $branches[$branch]->id,
-                'address' => 'Ward '.($i + 1).', '.$branches[$branch]->district, 'occupation' => 'Teacher',
+                'name' => $name,
+                'email' => $email,
+                'phone' => $phone,
+                'date_of_birth' => '1995-04-12',
+                'province' => $branches[$branch]->province,
+                'branch_id' => $branches[$branch]->id,
+                'address' => 'Ward ' . ($i + 1) . ', ' . $branches[$branch]->district,
+                'occupation' => 'Teacher',
                 'motivation' => 'I would like to support the cultural programmes of the community.',
+                'form_data' => ['name_np' => 'नमुना नाम', 'parent' => 'Parent name', 'nationality' => 'Nepali', 'interest' => 'Language classes'],
             ]);
-            $app->forceFill(['reference' => 'APP-'.str_pad((string) $app->id, 6, '0', STR_PAD_LEFT)])->save();
+            $app->forceFill(['reference' => 'APP-' . str_pad((string) $app->id, 6, '0', STR_PAD_LEFT)])->save();
+
+            if ($i === 1) { // one application already has an interview date
+                $officer = User::where('email', 'membership@example.org')->first();
+                $app->forceFill(['status' => 'interview', 'interview_at' => now()->addDays(3)->setTime(11, 0), 'interview_venue' => 'Kathmandu Branch office', 'scheduled_by' => $officer?->id])->save();
+            }
 
             if ($status === 'rejected') {
                 $app->forceFill(['status' => 'rejected', 'decided_at' => now()->subDay(), 'decision_reason' => 'Incomplete address.'])->save();
@@ -43,8 +54,11 @@ class ApplicationSeeder extends Seeder
         $nominee = User::where('email', 'member@example.org')->first();
         if ($nominator && $nominee) {
             PositionRequest::create([
-                'user_id' => $nominee->id, 'position' => 'advisor', 'branch_id' => $nominee->branch_id,
-                'requested_by' => $nominator->id, 'note' => 'Active volunteer for five years.',
+                'user_id' => $nominee->id,
+                'position' => 'advisor',
+                'branch_id' => $nominee->branch_id,
+                'requested_by' => $nominator->id,
+                'note' => 'Active volunteer for five years.',
             ]);
         }
 

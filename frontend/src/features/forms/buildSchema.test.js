@@ -11,8 +11,3 @@ test('empty forms fail, filled general form passes', () => {
   expect(s.safeParse(ok).success).toBe(true)
   expect(s.safeParse({ ...ok, ward: '40', photo: [{ size: 9e6, type: 'image/png' }] }).error.issues.length).toBe(2)
 })
-test('kyc needs one ID document', () => {
-  const k = forms.kyc, s = buildSchema(k)
-  const r = s.safeParse({ ...defaultsFor(k), photo: img })
-  expect(r.error.issues.some((i) => i.path[0] === 'doc_citizenship')).toBe(true)
-})

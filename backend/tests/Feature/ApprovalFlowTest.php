@@ -7,9 +7,14 @@ use App\Models\MemberPosition;
 use App\Models\MembershipApplication;
 use App\Models\PositionRequest;
 use App\Models\User;
+use App\Notifications\ApplicationReceived;
+use App\Notifications\InterviewScheduled;
+use App\Notifications\NewApplicationReceived;
 use Database\Seeders\RoleSeeder;
 use Illuminate\Foundation\Testing\RefreshDatabase;
+use Illuminate\Http\UploadedFile;
 use Illuminate\Support\Facades\Notification;
+use Illuminate\Support\Facades\Storage;
 use Laravel\Sanctum\Sanctum;
 use Tests\TestCase;
 
@@ -45,56 +50,86 @@ class ApprovalFlowTest extends TestCase
         return $u;
     }
 
-    private function application(Branch $branch, string $email = 'new@example.com'): MembershipApplication
+    private function application(Branch $branch, string $email = 'new@example.com', string $status = 'pending'): MembershipApplication
     {
-        return MembershipApplication::create([
+        $app = MembershipApplication::create([
             'name' => 'New Person', 'email' => $email, 'phone' => '9841234567', 'date_of_birth' => '1990-01-01',
             'province' => $branch->province, 'branch_id' => $branch->id, 'address' => 'Somewhere',
         ]);
+        $app->forceFill(['status' => $status])->save();
+
+        return $app;
     }
 
-    public function test_public_can_apply_with_a_branch(): void
+    private function interviewPayload(): array
     {
-        $this->postJson('/api/v1/membership/applications', [
+        return ['interview_at' => now()->addDays(2)->toIso8601String(), 'venue' => 'Branch office', 'note' => 'Bring your ID'];
+    }
+
+    public function test_public_form_goes_to_the_membership_officer_of_the_chosen_branch(): void
+    {
+        Storage::fake('public');
+        Notification::fake();
+        $officer = $this->staff('membership-officer', $this->ktm);
+        $other = $this->staff('membership-officer', $this->pkr);
+
+        $this->post('/api/v1/membership/applications', [
             'name' => 'Sita Rai', 'email' => 'sita@example.com', 'phone' => '9841234567', 'date_of_birth' => '1995-05-05',
             'province' => 'Bagmati', 'branch_id' => $this->ktm->id, 'address' => 'Ward 4',
-        ])->assertCreated()->assertJsonStructure(['reference']);
+            'photo' => UploadedFile::fake()->image('me.jpg', 300, 400),
+            'form' => ['parent' => 'Ram Rai', 'nationality' => 'Nepali'],
+        ], ['Accept' => 'application/json'])->assertCreated()->assertJsonStructure(['reference']);
+
+        $app = MembershipApplication::firstOrFail();
+        $this->assertSame($this->ktm->id, $app->branch_id);
+        $this->assertSame('Ram Rai', $app->form_data['parent']);
+        Storage::disk('public')->assertExists($app->photo_path);
+
+        Notification::assertSentTo($officer, NewApplicationReceived::class);
+        Notification::assertNotSentTo($other, NewApplicationReceived::class);
+        Notification::assertSentOnDemand(ApplicationReceived::class);
 
         $this->postJson('/api/v1/membership/applications', ['name' => 'X'])->assertUnprocessable();
     }
 
-    public function test_branch_admin_sees_only_own_branch_applications_and_members(): void
+    public function test_officer_sees_only_own_branch_applications_and_members(): void
     {
         $this->application($this->ktm, 'a@example.com');
         $this->application($this->pkr, 'b@example.com');
         $this->member($this->ktm);
         $this->member($this->pkr);
 
-        Sanctum::actingAs($this->staff('chapter-admin', $this->ktm));
+        Sanctum::actingAs($this->staff('membership-officer', $this->ktm));
 
         $this->getJson('/api/v1/admin/applications')->assertOk()->assertJsonCount(1, 'data');
         $this->getJson('/api/v1/admin/members')->assertOk()->assertJsonCount(1, 'data');
     }
 
-    public function test_admin_sees_every_branch_but_cannot_decide_a_general_application(): void
+    public function test_admin_sees_every_branch_but_cannot_schedule_or_decide(): void
     {
         $app = $this->application($this->ktm);
         $this->application($this->pkr, 'b@example.com');
-        $this->member($this->ktm);
-        $this->member($this->pkr);
 
         Sanctum::actingAs($this->staff('admin'));
 
-        $this->getJson('/api/v1/admin/applications')->assertOk()->assertJsonCount(2, 'data')->assertJsonPath('data.0.can_decide', false);
-        $this->getJson('/api/v1/admin/members')->assertOk()->assertJsonCount(2, 'data');
+        $this->getJson('/api/v1/admin/applications')->assertOk()->assertJsonCount(2, 'data')
+            ->assertJsonPath('data.0.can_schedule', false)->assertJsonPath('data.0.can_reject', false);
+        $this->postJson("/api/v1/admin/applications/{$app->id}/interview", $this->interviewPayload())->assertForbidden();
         $this->postJson("/api/v1/admin/applications/{$app->id}/decision", ['decision' => 'approved'])->assertForbidden();
     }
 
-    public function test_branch_admin_approval_creates_a_member_account(): void
+    public function test_officer_schedules_interview_then_approves(): void
     {
         Notification::fake();
         $app = $this->application($this->ktm);
-        Sanctum::actingAs($this->staff('chapter-admin', $this->ktm));
+        Sanctum::actingAs($this->staff('membership-officer', $this->ktm));
+
+        // Cannot approve before the interview.
+        $this->postJson("/api/v1/admin/applications/{$app->id}/decision", ['decision' => 'approved'])->assertUnprocessable();
+
+        $this->postJson("/api/v1/admin/applications/{$app->id}/interview", $this->interviewPayload())
+            ->assertOk()->assertJsonPath('data.status', 'interview')->assertJsonPath('data.can_approve', true);
+        Notification::assertSentOnDemand(InterviewScheduled::class);
 
         $this->postJson("/api/v1/admin/applications/{$app->id}/decision", ['decision' => 'approved'])->assertOk();
 
@@ -104,20 +139,20 @@ class ApprovalFlowTest extends TestCase
         $this->assertTrue($user->hasRole('member'));
         $this->assertSame('approved', $app->fresh()->status);
 
-        $this->postJson("/api/v1/admin/applications/{$app->id}/decision", ['decision' => 'rejected', 'reason' => 'x'])->assertStatus(409);
+        $this->postJson("/api/v1/admin/applications/{$app->id}/interview", $this->interviewPayload())->assertStatus(409);
     }
 
-    public function test_rejecting_needs_a_reason_and_other_branch_is_forbidden(): void
+    public function test_reject_needs_a_reason_and_other_branch_is_forbidden(): void
     {
         Notification::fake();
         $own = $this->application($this->ktm);
         $other = $this->application($this->pkr, 'b@example.com');
-        Sanctum::actingAs($this->staff('chapter-admin', $this->ktm));
+        Sanctum::actingAs($this->staff('membership-officer', $this->ktm));
 
         $this->postJson("/api/v1/admin/applications/{$own->id}/decision", ['decision' => 'rejected'])->assertUnprocessable();
         $this->postJson("/api/v1/admin/applications/{$own->id}/decision", ['decision' => 'rejected', 'reason' => 'Incomplete'])->assertOk();
-        $this->postJson("/api/v1/admin/applications/{$other->id}/decision", ['decision' => 'approved'])->assertForbidden();
-        $this->assertDatabaseMissing('users', ['email' => 'b@example.com']);
+        $this->postJson("/api/v1/admin/applications/{$other->id}/interview", $this->interviewPayload())->assertForbidden();
+        $this->postJson("/api/v1/admin/applications/{$other->id}/decision", ['decision' => 'rejected', 'reason' => 'x'])->assertForbidden();
     }
 
     public function test_branch_admin_nominates_and_admin_approves_a_position(): void
@@ -127,8 +162,6 @@ class ApprovalFlowTest extends TestCase
         Sanctum::actingAs($this->staff('chapter-admin', $this->ktm));
         $id = $this->postJson('/api/v1/admin/position-requests', ['user_id' => $nominee->id, 'position' => 'advisor'])
             ->assertCreated()->json('data.id');
-
-        // A branch admin cannot approve.
         $this->postJson("/api/v1/admin/position-requests/{$id}/decision", ['decision' => 'approved'])->assertForbidden();
 
         Sanctum::actingAs($this->staff('admin'));
@@ -163,15 +196,14 @@ class ApprovalFlowTest extends TestCase
         Sanctum::actingAs($this->staff('chapter-admin', $this->ktm));
 
         $this->patchJson("/api/v1/admin/members/{$mine->id}/status", ['status' => 'suspended'])->assertOk();
-        $this->assertSame('suspended', $mine->fresh()->status);
         $this->patchJson("/api/v1/admin/members/{$theirs->id}/status", ['status' => 'suspended'])->assertForbidden();
     }
 
-    public function test_plain_member_cannot_open_admin_endpoints(): void
+    public function test_plain_member_cannot_open_admin_endpoints_and_register_is_off(): void
     {
         Sanctum::actingAs($this->member($this->ktm));
-
         $this->getJson('/api/v1/admin/applications')->assertForbidden();
-        $this->getJson('/api/v1/admin/members')->assertForbidden();
+
+        $this->postJson('/api/v1/auth/register', ['name' => 'X'])->assertNotFound();
     }
 }

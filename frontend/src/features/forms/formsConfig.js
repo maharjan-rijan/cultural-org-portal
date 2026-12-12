@@ -65,26 +65,5 @@ export const forms = {
         [f('proposer', 'प्रस्तावक/समर्थक (यदि लागू भएमा) / Proposer or supporter')]),
     ],
   },
-  kyc: {
-    title: 'Member identity verification (KYC)', native: 'सदस्य पहिचान तथा विवरण प्रमाणीकरण (KYC) फाराम', prefix: 'KYC', login: true,
-    oneOf: ['doc_citizenship', 'doc_national_id', 'doc_passport'],
-    sections: [
-      { title: 'शाखा छनोट / Select branch', fields: [branch] },
-      { title: 'सदस्यको पहिचान / Member identity', fields: [photo, ...names, dob, pick('gender', 'लिङ्ग / Gender', genders, R), nationality,
-        f('parent', 'बुबा/आमाको नाम / Parent name', R), f('spouse', 'पति/पत्नीको नाम / Spouse name'),
-        idNo('नागरिकता/राष्ट्रिय परिचयपत्र/पासपोर्ट नं. / ID or passport no.'), f('id_issuer', 'जारी जिल्ला/निकाय / Issuing district or office', R),
-        f('id_issued', 'जारी मिति / Issue date', { type: 'date', ...R }), f('id_expiry', 'म्याद / Expiry (if any)', { type: 'date' }), f('member_no', 'सदस्यता नं. (भएमा) / Member no. (if any)')] },
-      { title: 'ठेगाना तथा सम्पर्क / Address & contact', fields: [f('address_perm', 'स्थायी ठेगाना / Permanent address', R), f('address_curr', 'हालको ठेगाना / Current address', R), ...place,
-        f('tole', 'टोल/समुदाय / Tole or community'), mobile, email, f('alt_contact', 'वैकल्पिक सम्पर्क व्यक्ति/फोन / Alternate contact')] },
-      { title: 'पेशा तथा संस्थासँगको सम्बन्ध / Occupation & affiliation', fields: [f('profession', 'पेशा/व्यवसाय / Occupation', R), f('workplace', 'कार्यस्थल (ऐच्छिक) / Workplace'),
-        f('unit', 'सम्बन्धित शाखा/इकाइ / Branch or unit', R), pick('category', 'सदस्यता श्रेणी / Membership category', ['General / साधारण', 'Executive / कार्यकारी', 'Other / अन्य'], R)] },
-      { title: 'कागजात / Documents', note: 'JPG, PNG or PDF, up to 5 MB each.', fields: [
-        ...[['doc_citizenship', 'नागरिकता प्रतिलिपि / Citizenship copy'], ['doc_national_id', 'राष्ट्रिय परिचयपत्र / National ID copy'], ['doc_passport', 'पासपोर्ट प्रतिलिपि / Passport copy'],
-        ['doc_address', 'ठेगाना पुष्टि कागजात / Address proof'], ['doc_other', 'अन्य / Other']].map(([n, l]) => f(n, l, { type: 'file', accept: 'image/*,application/pdf' })),
-        f('hint_docs', '', { type: 'note', text: 'Upload at least one of citizenship, national ID or passport.' })] },
-      declaration('मैले उपलब्ध गराएको विवरण र कागजात सही रहेको घोषणा गर्दछु। प्रमाणीकरण तथा वैध प्रशासनिक प्रयोजनका लागि प्रयोग र सुरक्षित अभिलेख गर्न सहमति दिन्छु।',
-        'I declare the information and documents are genuine, and consent to their use and secure retention for membership verification and organizational administration.'),
-    ],
-  },
 }
 export const formTabs = Object.entries(forms).map(([k, v]) => ({ to: k === 'general' ? '/membership/apply' : `/membership/apply/${k}`, label: v.title, end: k === 'general' }))

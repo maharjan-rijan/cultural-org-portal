@@ -25,13 +25,6 @@ function rule(f) {
   })
 }
 
-export function buildSchema(form) {
-  const schema = z.object(Object.fromEntries(fields(form).map((f) => [f.name, rule(f)])))
-  if (!form.oneOf) return schema
-  // `when` makes this run even while other fields still have errors
-  return schema.refine((v) => form.oneOf.some((k) => v[k]?.length), {
-    path: [form.oneOf[0]], message: 'Upload citizenship, national ID or passport', when: () => true,
-  })
-}
+export const buildSchema = (form) => z.object(Object.fromEntries(fields(form).map((f) => [f.name, rule(f)])))
 
 export const defaultsFor = (form) => Object.fromEntries(fields(form).map((f) => [f.name, f.type === 'checkbox' ? false : f.type === 'file' ? undefined : '']))

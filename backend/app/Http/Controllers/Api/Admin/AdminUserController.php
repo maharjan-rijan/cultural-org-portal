@@ -16,6 +16,8 @@ use Spatie\Permission\Models\Role;
 
 class AdminUserController extends Controller
 {
+    private const BRANCH_ROLES = ['membership-officer', 'chapter-admin'];
+
     /** GET /admin/users?q=&role=   The signed-in user is never in the list. */
     public function index(Request $request): AnonymousResourceCollection
     {
@@ -41,6 +43,8 @@ class AdminUserController extends Controller
             'email' => ['required', 'email', 'max:190', 'unique:users,email'],
             'phone' => ['nullable', 'regex:/^9[678]\d{8}$/', 'unique:users,phone'],
             'role'  => ['required', Rule::in($this->assignableRoles($request->user()))],
+            // A membership officer or branch admin works for one branch, so the branch is required for them.
+            'branch_id' => [Rule::requiredIf(in_array($request->input('role'), self::BRANCH_ROLES, true)), 'nullable', 'integer', 'exists:branches,id'],
         ]);
 
         $user = User::create([
@@ -49,7 +53,7 @@ class AdminUserController extends Controller
             'phone' => $data['phone'] ?? null,
             'password' => Str::random(40), // nobody knows it; the person sets their own through the reset link
         ]);
-        $user->forceFill(['email_verified_at' => now(), 'status' => 'active'])->save();
+        $user->forceFill(['email_verified_at' => now(), 'status' => 'active', 'branch_id' => $data['branch_id'] ?? null])->save();
         $user->syncRoles([$data['role']]);
         $user->issueMembership(); // staff get a membership ID card as well
 
@@ -79,8 +83,16 @@ class AdminUserController extends Controller
         $data = $request->validate([
             'roles'   => ['required', 'array', 'min:1'],
             'roles.*' => ['string', Rule::in($this->assignableRoles($request->user()))],
+            'branch_id' => ['nullable', 'integer', 'exists:branches,id'],
         ]);
 
+        if (array_intersect($data['roles'], self::BRANCH_ROLES) && ! ($data['branch_id'] ?? $user->branch_id)) {
+            abort(422, 'Choose a branch for a membership officer or branch admin.');
+        }
+
+        if (isset($data['branch_id'])) {
+            $user->forceFill(['branch_id' => $data['branch_id']])->save();
+        }
         $user->syncRoles($data['roles']);
         $user->issueMembership();
 

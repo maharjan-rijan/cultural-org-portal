@@ -22,7 +22,7 @@ class DashboardController extends Controller
         $branchId = Access::branchId($user);
 
         $members = Access::scope(User::query()->whereNotNull('member_no'), $user);
-        $pending = Access::scope(MembershipApplication::where('status', 'pending'), $user);
+        $pending = Access::scope(MembershipApplication::whereIn('status', ['pending', 'interview']), $user);
         $positions = Access::scope(MemberPosition::active(), $user);
         $pendingPositions = Access::scope(PositionRequest::where('status', 'pending'), $user);
 
@@ -40,10 +40,10 @@ class DashboardController extends Controller
             'pending_positions'    => $pendingPositions->count(),
             'active_positions'     => $positions->count(),
             'by_branch'            => $branchId === null
-                ? Branch::orderBy('name')->get(['id', 'name'])->map(fn ($b) => ['name' => $b->name, 'members' => (int) ($byBranch[$b->id] ?? 0)])->values()
+                ? Branch::orderBy('name')->get(['id', 'name'])->map(fn($b) => ['name' => $b->name, 'members' => (int) ($byBranch[$b->id] ?? 0)])->values()
                 : [],
             'latest_applications'  => ApplicationResource::collection(
-                Access::scope(MembershipApplication::query(), $user)->with(['branch', 'decider'])->latest()->limit(5)->get()
+                Access::scope(MembershipApplication::query(), $user)->with(['branch', 'decider', 'scheduler'])->latest()->limit(5)->get()
             )->resolve(),
         ]]);
     }

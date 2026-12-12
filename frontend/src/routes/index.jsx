@@ -25,7 +25,8 @@ import NotFoundPage from "@/pages/NotFoundPage";
 
 // Auth pages
 import LoginPage from "@/pages/auth/LoginPage";
-import RegisterPage from "@/pages/auth/RegisterPage";
+import ForgotPasswordPage from "@/pages/auth/ForgotPasswordPage";
+import ResetPasswordPage from "@/pages/auth/ResetPasswordPage";
 
 // Dashboard (one layout for everybody; the sidebar shows what the role allows)
 import AdminOverviewPage from "@/pages/admin/AdminOverviewPage";
@@ -79,8 +80,10 @@ export const router = createBrowserRouter([
     element: <AuthLayout />,
     children: [
       { path: "/login", element: <LoginPage /> },
-      { path: "/register", element: <RegisterPage /> },
-      // { path: '/forgot-password', element: <ForgotPasswordPage /> },
+      // Self-registration is off for now: people apply with the membership form (/membership/apply).
+      { path: "/register", element: <Navigate to="/membership/apply" replace /> },
+      { path: "/forgot-password", element: <ForgotPasswordPage /> },
+      { path: "/reset-password", element: <ResetPasswordPage /> },
     ],
   },
 
@@ -94,10 +97,6 @@ export const router = createBrowserRouter([
           {
             path: "/membership/apply/executive",
             element: <MembershipApplyPage type="executive" />,
-          },
-          {
-            path: "/membership/apply/kyc",
-            element: <MembershipApplyPage type="kyc" />,
           },
           // My account (everyone signed in)
           { path: "/member", element: <MemberOverviewPage /> },

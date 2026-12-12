@@ -6,6 +6,7 @@ export const adminApi = {
   summary: () => get('/admin/summary').then((r) => r.data),
 
   applications: (params) => get('/admin/applications', params),                                   // -> { data, meta }
+  scheduleInterview: (id, payload) => api.post(`/admin/applications/${id}/interview`, payload).then((r) => r.data), // { interview_at, venue, note? }
   decideApplication: (id, payload) => api.post(`/admin/applications/${id}/decision`, payload).then((r) => r.data),
 
   members: (params) => get('/admin/members', params),

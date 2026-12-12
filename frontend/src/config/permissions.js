@@ -25,9 +25,11 @@ const PERMISSIONS = {
   "admin.access": STAFF_ROLES,
   "member.access": ["member", ...STAFF_ROLES],
 
-  // General membership applications: a branch admin decides, an admin only reviews.
+  // General membership applications: the membership officer of the chosen branch schedules the interview
+  // and approves / rejects (a branch admin may too). An admin only reviews.
   "applications.review": ["admin", "membership-officer", "chapter-admin"],
-  "applications.decide": ["chapter-admin"],
+  "applications.schedule": ["membership-officer", "chapter-admin"],
+  "applications.decide": ["membership-officer", "chapter-admin"],
 
   // Members list: admins see everyone, a branch admin only their branch.
   "members.view": [

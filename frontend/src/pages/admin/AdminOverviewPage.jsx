@@ -27,7 +27,7 @@ export default function AdminOverviewPage() {
 
   const cards = data ? [
     { permission: 'members.view', label: 'Members', value: data.members, icon: 'users', note: `${data.active_members} active` },
-    { permission: 'applications.review', label: 'Pending applications', value: data.pending_applications, icon: 'clipboard', note: 'Waiting for the branch admin' },
+    { permission: 'applications.review', label: 'Pending applications', value: data.pending_applications, icon: 'clipboard', note: 'Waiting for the membership officer' },
     { permission: 'positions.review', label: 'Pending nominations', value: data.pending_positions, icon: 'badge', note: 'Waiting for the admin' },
     { permission: 'positions.review', label: 'Office holders', value: data.active_positions, icon: 'shield', note: 'Current appointments' },
   ].filter((c) => can(user, c.permission)) : []

@@ -12,6 +12,7 @@ class ApplicationResource extends JsonResource
     public function toArray(Request $request): array
     {
         $user = $request->user();
+        $inScope = Access::canAccessBranch($user, $this->branch_id);
 
         return [
             'id'              => $this->id,
@@ -30,10 +31,17 @@ class ApplicationResource extends JsonResource
             'decided_at'      => $this->decided_at?->toIso8601String(),
             'decided_by'      => $this->decider?->name,
             'decision_reason' => $this->decision_reason,
-            // The page shows Approve / Reject buttons only when this is true. The API checks it again.
-            'can_decide'      => $this->isPending()
-                && $user->can('applications.decide')
-                && Access::canAccessBranch($user, $this->branch_id),
+            'photo_url'       => $this->photo_path ? url('storage/' . $this->photo_path) : null,
+            'form_data'       => $this->form_data ?? [],
+            'interview_at'    => $this->interview_at?->toIso8601String(),
+            'interview_venue' => $this->interview_venue,
+            'interview_note'  => $this->interview_note,
+            'scheduled_by'    => $this->scheduler?->name,
+
+            // The page shows Interview / Approve / Reject only when these are true. The API checks them again.
+            'can_schedule'    => $inScope && $this->isOpen() && $user->can('applications.schedule'),
+            'can_approve'     => $inScope && $this->status === 'interview' && $user->can('applications.decide'),
+            'can_reject'      => $inScope && $this->isOpen() && $user->can('applications.decide'),
         ];
     }
 }

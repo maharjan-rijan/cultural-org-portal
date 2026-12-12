@@ -9,7 +9,7 @@ import { formTabs, forms } from "@/features/forms/formsConfig";
 
 /**
  * One page for every application form.
- * /membership/apply (general, public) · /membership/apply/executive and /kyc (sign-in required, see routes).
+ * /membership/apply (general, public) · /membership/apply/executive (sign-in required, see routes).
  */
 export default function MembershipApplyPage({ type = "general" }) {
   const form = forms[type];

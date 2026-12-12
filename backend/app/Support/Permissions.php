@@ -26,9 +26,11 @@ final class Permissions
             'admin.access'         => self::STAFF_ROLES,
             'member.access'        => ['member', ...self::STAFF_ROLES],
 
-            // General membership applications: branch admins decide, admins only review.
-            'applications.review'  => ['admin', 'membership-officer', 'chapter-admin'],
-            'applications.decide'  => ['chapter-admin'],
+            // General membership applications. The membership officer of the chosen branch schedules the
+            // interview and approves / rejects (a branch admin may too). Admins only review.
+            'applications.review'   => ['admin', 'membership-officer', 'chapter-admin'],
+            'applications.schedule' => ['membership-officer', 'chapter-admin'],
+            'applications.decide'   => ['membership-officer', 'chapter-admin'],
 
             // Member list: admins see everyone, a branch admin only their branch.
             'members.view'         => ['admin', 'membership-officer', 'chapter-admin', 'event-manager'],

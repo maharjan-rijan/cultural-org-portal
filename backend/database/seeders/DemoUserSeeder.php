@@ -21,7 +21,8 @@ class DemoUserSeeder extends Seeder
             ['content-editor',     'Demo Content Editor',     'editor@example.org',      '9800000003', null,       null],
             ['reviewer',           'Demo Reviewer',           'reviewer@example.org',    '9800000004', null,       null],
             ['event-manager',      'Demo Event Manager',      'events@example.org',      '9800000005', null,       null],
-            ['membership-officer', 'Demo Membership Officer', 'membership@example.org',  '9800000006', null,       null],
+            ['membership-officer', 'Demo Membership Officer (Kathmandu)', 'membership@example.org',  '9800000006', $kathmandu, null],
+            ['membership-officer', 'Demo Membership Officer (Pokhara)',   'membership2@example.org', '9800000013', $pokhara,   null],
             ['chapter-admin',      'Demo Branch Admin (Kathmandu)', 'branch@example.org',  '9800000008', $kathmandu, null],
             ['chapter-admin',      'Demo Branch Admin (Pokhara)',   'branch2@example.org',  '9800000012', $pokhara,   null],
             ['member',             'Demo Member',             'member@example.org',      '9800000009', $kathmandu, 'GM-9001'],
@@ -40,8 +41,12 @@ class DemoUserSeeder extends Seeder
         // Ordinary members spread over the Kathmandu and Pokhara branches (and a few others).
         $branchIds = Branch::pluck('id')->all();
         User::factory()->count(20)->create()->each(function (User $u, int $i) use ($branchIds) {
-            $u->forceFill(['branch_id' => $branchIds[$i % count($branchIds)], 'member_no' => 'GM-'.str_pad((string) $u->id, 4, '0', STR_PAD_LEFT),
-                'member_since' => today()->subMonths(2), 'membership_expires_at' => today()->subMonths(2)->addYear()])->save();
+            $u->forceFill([
+                'branch_id' => $branchIds[$i % count($branchIds)],
+                'member_no' => 'GM-' . str_pad((string) $u->id, 4, '0', STR_PAD_LEFT),
+                'member_since' => today()->subMonths(2),
+                'membership_expires_at' => today()->subMonths(2)->addYear()
+            ])->save();
             $u->assignRole('member');
         });
 

@@ -20,8 +20,8 @@ export default function LoginPage() {
       <LoginForm />
 
       <p className="border-t border-line pt-5 text-center text-[15px] text-muted">
-        New here?{' '}
-        <Link to="/register" className="font-bold text-link">Create an account</Link>
+        Want to join?{' '}
+        <Link to="/membership/apply" className="font-bold text-link">Fill up the membership form</Link>
       </p>
     </div>
   )

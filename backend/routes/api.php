@@ -9,10 +9,10 @@ use App\Http\Controllers\Api\Admin\PositionController;
 use App\Http\Controllers\Api\Admin\PositionRequestController;
 use App\Http\Controllers\Api\Auth\AuthController;
 use App\Http\Controllers\Api\Auth\EmailVerificationController;
+use App\Http\Controllers\Api\Auth\PasswordResetController;
 use App\Http\Controllers\Api\Member\ProfileController;
 use App\Http\Controllers\Api\Site\BranchController;
 use App\Http\Controllers\Api\Site\MembershipApplicationController;
-use App\Http\Controllers\Api\Auth\PasswordResetController;
 use Illuminate\Support\Facades\Route;
 
 // Every URL below starts with /api/v1  (for example POST /api/v1/auth/login).
@@ -29,7 +29,8 @@ Route::prefix('v1')->group(function () {
 
     /* ---------------------------------------------------------------- Auth (guest) */
     Route::prefix('auth')->name('auth.')->group(function () {
-        Route::post('register', [AuthController::class, 'register'])->middleware('throttle:register')->name('register');
+        // Self-registration is switched off for now: people apply with the membership form instead.
+        // Route::post('register', [AuthController::class, 'register'])->middleware('throttle:register')->name('register');
         Route::post('login', [AuthController::class, 'login'])->middleware('throttle:login')->name('login');
 
         Route::post('email/resend', [EmailVerificationController::class, 'resend'])->middleware('throttle:auth-mail')->name('email.resend');
@@ -75,7 +76,8 @@ Route::prefix('v1')->group(function () {
                 Route::get('applications', [ApplicationController::class, 'index'])->name('applications.index');
                 Route::get('applications/{application}', [ApplicationController::class, 'show'])->name('applications.show');
             });
-            Route::post('applications/{application}/decision', [ApplicationController::class, 'decide'])->middleware('can:applications.decide')->name('applications.decide'); // { decision, reason? }
+            Route::post('applications/{application}/interview', [ApplicationController::class, 'interview'])->middleware('can:applications.schedule')->name('applications.interview'); // { interview_at, venue, note? }
+            Route::post('applications/{application}/decision', [ApplicationController::class, 'decide'])->middleware('can:applications.decide')->name('applications.decide');     // { decision, reason? }
 
             /* ------------------------------------ Members list (scoped by branch) */
             Route::middleware('can:members.view')->group(function () {

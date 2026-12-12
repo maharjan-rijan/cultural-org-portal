@@ -1,7 +1,7 @@
 import { useEffect, useMemo, useRef, useState } from 'react'
 import { Controller, useForm } from 'react-hook-form'
 import { zodResolver } from '@hookform/resolvers/zod'
-import { useMutation } from '@tanstack/react-query'
+import { useMutation, useQuery } from '@tanstack/react-query'
 import TextField from '@/components/form/TextField'
 import TextAreaField from '@/components/form/TextAreaField'
 import SelectField from '@/components/form/SelectField'
@@ -14,6 +14,7 @@ import { applyServerErrors } from '@/utils/apiErrors'
 import { todayAd, todayBs } from '@/utils/bsDate'
 import { buildSchema, defaultsFor } from '@/features/forms/buildSchema'
 import { formsApi } from '@/features/forms/formsApi'
+import { publicApi } from '@/api/admin'
 import { displayValue, fieldsOf, printForm, stepLabel } from '@/features/forms/reviewUtils'
 import { cx } from '@/utils/cx'
 
@@ -64,7 +65,17 @@ function Review({ form, values }) {
 }
 
 /** Step-by-step form built from formsConfig: one step per section, then Review. */
-export default function DynamicForm({ type, form, onDone }) {
+export default function DynamicForm({ type, form: baseForm, onDone }) {
+  // The "branch" select shows the real branches from the server; the chosen value is the branch id.
+  const branches = useQuery({ queryKey: ['public-branches'], queryFn: publicApi.branches, staleTime: 10 * 60 * 1000 })
+  const form = useMemo(() => {
+    const options = [
+      { value: '', label: branches.isPending ? 'Loading branches...' : 'Select branch' },
+      ...(branches.data ?? []).map((b) => ({ value: String(b.id), label: `${b.name} (${b.district})` })),
+    ]
+    return { ...baseForm, sections: baseForm.sections.map((s) => ({ ...s, fields: s.fields.map((f) => (f.name === 'branch' ? { ...f, options } : f)) })) }
+  }, [baseForm, branches.data, branches.isPending])
+
   const schema = useMemo(() => buildSchema(form), [form])
   const labels = useMemo(() => [...form.sections.map(stepLabel), 'Review'], [form])
   const last = labels.length - 1 // Review

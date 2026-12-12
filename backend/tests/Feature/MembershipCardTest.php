@@ -36,16 +36,31 @@ class MembershipCardTest extends TestCase
     {
         Notification::fake();
         $app = MembershipApplication::create([
-            'name' => 'New Person', 'email' => 'new@example.com', 'phone' => '9841234567', 'date_of_birth' => '1990-01-01',
-            'province' => 'Bagmati', 'branch_id' => $this->ktm->id, 'address' => 'Somewhere',
+            'name' => 'New Person',
+            'email' => 'new@example.com',
+            'phone' => '9841234567',
+            'date_of_birth' => '1990-01-01',
+            'province' => 'Bagmati',
+            'branch_id' => $this->ktm->id,
+            'address' => 'Somewhere',
+            'form_data' => ['district' => 'Kathmandu', 'municipality' => 'KMC', 'ward' => '5', 'gender' => 'female', 'tole' => 'Asan', 'profession' => 'Teacher'],
         ]);
         Sanctum::actingAs($this->branchAdmin());
+        $this->postJson("/api/v1/admin/applications/{$app->id}/interview", ['interview_at' => now()->addDay()->toIso8601String(), 'venue' => 'Office'])->assertOk();
         $this->postJson("/api/v1/admin/applications/{$app->id}/decision", ['decision' => 'approved'])->assertOk();
 
         $user = User::where('email', 'new@example.com')->firstOrFail();
         $this->assertTrue($user->member_since->isToday());
         $this->assertTrue($user->membership_expires_at->isSameDay(today()->addYear()));
         $this->assertTrue($user->membershipIsValid());
+
+        // The profile is filled from the application form.
+        $this->assertSame('Kathmandu', $user->district);
+        $this->assertSame('KMC', $user->municipality);
+        $this->assertSame(5, (int) $user->ward_no);
+        $this->assertSame('female', $user->gender);
+        $this->assertSame('Teacher', $user->occupation);
+        $this->assertSame('Asan', $user->address);
     }
 
     public function test_me_reports_application_status_for_a_non_member(): void
@@ -57,8 +72,13 @@ class MembershipCardTest extends TestCase
         $this->getJson('/api/v1/me')->assertOk()->assertJsonPath('user.application_status', null)->assertJsonPath('user.member_no', null);
 
         MembershipApplication::create([
-            'name' => 'V', 'email' => 'visitor@example.com', 'phone' => '9841234567', 'date_of_birth' => '1990-01-01',
-            'province' => 'Bagmati', 'branch_id' => $this->ktm->id, 'address' => 'Somewhere',
+            'name' => 'V',
+            'email' => 'visitor@example.com',
+            'phone' => '9841234567',
+            'date_of_birth' => '1990-01-01',
+            'province' => 'Bagmati',
+            'branch_id' => $this->ktm->id,
+            'address' => 'Somewhere',
         ]);
         $this->getJson('/api/v1/me')->assertJsonPath('user.application_status', 'pending');
     }
