@@ -61,7 +61,7 @@ export const router = createBrowserRouter([
       { path: "/committee/:level", element: <CommitteeLevelPage /> }, // central | provincial | district | local
 
       { path: "/members", element: <MembersIndexPage /> },
-      { path: "/members/:role", element: <MembersRolePage /> }, // organizer | office-manager | advisor | executive | general
+      { path: "/members/:role", element: <MembersRolePage /> }, // organizer | office-manager | advisor | executive
 
       { path: "/branches", element: <BranchesPage /> },
       { path: "/news", element: <NewsPage /> },

@@ -1,6 +1,7 @@
 <?php
 
 use App\Http\Controllers\Api\Admin\AdminBranchController;
+use App\Http\Controllers\Api\Admin\AdminCommitteeController;
 use App\Http\Controllers\Api\Admin\AdminMemberController;
 use App\Http\Controllers\Api\Admin\AdminUserController;
 use App\Http\Controllers\Api\Admin\ApplicationController;
@@ -12,6 +13,8 @@ use App\Http\Controllers\Api\Auth\EmailVerificationController;
 use App\Http\Controllers\Api\Auth\PasswordResetController;
 use App\Http\Controllers\Api\Member\ProfileController;
 use App\Http\Controllers\Api\Site\BranchController;
+use App\Http\Controllers\Api\Site\CommitteeController;
+use App\Http\Controllers\Api\Site\PositionDirectoryController;
 use App\Http\Controllers\Api\Site\MembershipApplicationController;
 use Illuminate\Support\Facades\Route;
 
@@ -25,6 +28,12 @@ Route::prefix('v1')->group(function () {
     /* ===================================================================== 1. PUBLIC */
 
     Route::get('branches', [BranchController::class, 'index'])->name('branches.index');
+    Route::middleware('throttle:60,1')->group(function () {
+        Route::get('branches/directory', [BranchController::class, 'directory'])->name('branches.directory');   // branches + their committee
+        Route::get('members/positions/{position}', [PositionDirectoryController::class, 'index'])->name('members.positions');   // organizers, office managers, advisors, executive members
+        Route::get('committee/central', [CommitteeController::class, 'central'])->name('committee.central');       // central committee
+        Route::get('committee/{level}', [CommitteeController::class, 'units'])->name('committee.units');           // provincial | district | local
+    });
     Route::post('membership/applications', [MembershipApplicationController::class, 'store'])->middleware('throttle:5,10')->name('membership.apply');
 
     /* ---------------------------------------------------------------- Auth (guest) */
@@ -103,6 +112,14 @@ Route::prefix('v1')->group(function () {
             Route::middleware('can:branch.update')->group(function () {
                 Route::get('branches', [AdminBranchController::class, 'index'])->name('branches.index');
                 Route::put('branches/{branch}', [AdminBranchController::class, 'update'])->name('branches.update');
+            });
+
+            /* ------------------------------ Provincial / district / local committees */
+            Route::middleware('can:organization.manage')->group(function () {
+                Route::get('committees', [AdminCommitteeController::class, 'index'])->name('committees.index');
+                Route::post('committees', [AdminCommitteeController::class, 'store'])->name('committees.store');
+                Route::put('committees/{committee}', [AdminCommitteeController::class, 'update'])->name('committees.update');
+                Route::delete('committees/{committee}', [AdminCommitteeController::class, 'destroy'])->name('committees.destroy');
             });
 
             /* ---------------------------------------------- Users and roles (admin) */

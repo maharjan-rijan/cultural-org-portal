@@ -11,7 +11,7 @@ class DatabaseSeeder extends Seeder
         $this->call([RoleSeeder::class, BranchSeeder::class]); // real data, safe everywhere
 
         if (! app()->isProduction()) {
-            $this->call([DemoUserSeeder::class, ApplicationSeeder::class]);
+            $this->call([DemoUserSeeder::class, ApplicationSeeder::class, CommitteeSeeder::class]);
         }
     }
 }

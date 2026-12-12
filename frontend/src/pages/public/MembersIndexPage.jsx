@@ -11,7 +11,7 @@ export default function MembersIndexPage() {
   return (
     <>
       <SeoHead title="Members" description="Meet the people who make our organization." />
-      <PageHeader title="Our members" native="हाम्रा सदस्यहरू" subtitle="Organizers, managers, advisors, executive and general members." crumbs={crumbs} />
+      <PageHeader title="Our members" native="हाम्रा सदस्यहरू" subtitle="Organizers, office managers, advisors and executive members of each branch." crumbs={crumbs} />
       <Section>
         <ul className="grid gap-6 sm:grid-cols-2 lg:grid-cols-3">
           {roles.map((r) => (

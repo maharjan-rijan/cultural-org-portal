@@ -39,16 +39,37 @@ const PERMISSIONS = {
 
   // General membership applications: the membership officer of the chosen branch schedules the interview
   // and approves / rejects (so may the branch chairperson). Others only review.
-  "applications.review": ["admin", "chairperson", "general-secretary", "branch-chairperson", "branch-secretary", "membership-officer"],
-  "applications.schedule": ["branch-chairperson", "branch-secretary", "membership-officer"],
+  "applications.review": [
+    "admin",
+    "chairperson",
+    "general-secretary",
+    "branch-chairperson",
+    "branch-secretary",
+    "membership-officer",
+  ],
+  "applications.schedule": [
+    "branch-chairperson",
+    "branch-secretary",
+    "membership-officer",
+  ],
   "applications.decide": ["branch-chairperson", "membership-officer"],
 
   // Members list: central committee sees everyone, a branch committee only their branch.
   "members.view": ["admin", ...CENTRAL_ROLES, ...BRANCH_ROLES],
-  "members.manage": ["admin", "chairperson", "general-secretary", "branch-chairperson"],
+  "members.manage": [
+    "admin",
+    "chairperson",
+    "general-secretary",
+    "branch-chairperson",
+  ],
 
   // Organizers, office managers, advisors, executive members: the branch chairperson nominates, the central committee decides.
-  "positions.review": ["admin", "chairperson", "general-secretary", "branch-chairperson"],
+  "positions.review": [
+    "admin",
+    "chairperson",
+    "general-secretary",
+    "branch-chairperson",
+  ],
   "positions.nominate": ["branch-chairperson"],
   "positions.manage": ["admin", "chairperson", "general-secretary"],
 
@@ -59,6 +80,12 @@ const PERMISSIONS = {
   "users.manage": ["admin"],
   "settings.manage": ["admin"],
 };
+
+/** Central committee and admins work across every branch; branch committees only see their own. */
+export const seesAllBranches = (user) =>
+  (user?.roles ?? []).some(
+    (r) => SYSTEM_ROLES.includes(r) || CENTRAL_ROLES.includes(r),
+  );
 
 /** can(user, 'positions.manage'). Super admin passes every check. */
 export function can(user, permission) {

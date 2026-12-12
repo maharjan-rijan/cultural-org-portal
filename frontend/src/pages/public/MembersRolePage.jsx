@@ -4,11 +4,11 @@ import PageHeader from '@/components/common/PageHeader'
 import Section from '@/components/common/Section'
 import LinkTabs from '@/components/common/LinkTabs'
 import MemberList from '@/features/members/MemberList'
-import { membersByRole, roleByKey, roles } from '@/features/members/membersData'
+import { roleByKey, roles } from '@/features/members/membersData'
 
 const tabs = roles.map((r) => ({ to: `/members/${r.key}`, label: r.title }))
 
-/** Route: /members/:role  (organizer | office-manager | advisor | executive | general | life) */
+/** Route: /members/:role  (organizer | office-manager | advisor | executive). Anything else, such as general, goes back to /members. */
 export default function MembersRolePage() {
   const { role } = useParams()
   const info = roleByKey[role]
@@ -23,7 +23,7 @@ export default function MembersRolePage() {
       <Section innerClassName="flex flex-col gap-10">
         <LinkTabs items={tabs} label="Member types" />
         {/* key resets the filters when switching between member types */}
-        <MemberList key={role} members={membersByRole[role]} variant={info.view} />
+        <MemberList key={role} position={role} />
       </Section>
     </>
   )

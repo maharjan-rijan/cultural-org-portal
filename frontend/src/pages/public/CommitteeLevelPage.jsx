@@ -5,7 +5,7 @@ import Section from '@/components/common/Section'
 import CommitteeTabs from '@/features/committee/components/CommitteeTabs'
 import CentralView from '@/features/committee/CentralView'
 import UnitListView from '@/features/committee/UnitListView'
-import { district, levelByKey, local, provincial } from '@/features/committee/committeeData'
+import { levelByKey } from '@/features/committee/committeeData'
 
 /** Route: /committee/:level   (central | provincial | district | local) */
 export default function CommitteeLevelPage() {
@@ -24,9 +24,9 @@ export default function CommitteeLevelPage() {
         <CommitteeTabs />
 
         {level === 'central' && <CentralView />}
-        {level === 'provincial' && <UnitListView units={provincial} searchLabel="Search provincial committees" />}
-        {level === 'district' && <UnitListView units={district} searchLabel="Search district committees" />}
-        {level === 'local' && <UnitListView units={local} searchLabel="Search local committees" showType />}
+        {level === 'provincial' && <UnitListView level="provincial" searchLabel="Search provincial committees" />}
+        {level === 'district' && <UnitListView level="district" searchLabel="Search district committees" />}
+        {level === 'local' && <UnitListView level="local" searchLabel="Search local committees" showType />}
       </Section>
     </>
   )

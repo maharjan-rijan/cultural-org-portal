@@ -43,7 +43,6 @@ export const navItems = [
       { key: "officeManager", to: "/members/office-manager" },
       { key: "advisor", to: "/members/advisor" },
       { key: "executive", to: "/members/executive" },
-      { key: "general", to: "/members/general" },
       { key: "membershipForm", to: "/membership/apply" },
     ],
   },

@@ -1,7 +1,7 @@
 import { useState } from 'react'
 import { keepPreviousData, useMutation, useQuery, useQueryClient } from '@tanstack/react-query'
 import { useAuth } from '@/store/AuthContext'
-import { can } from '@/config/permissions'
+import { seesAllBranches as seesAll } from '@/config/permissions'
 import { adminApi, errorText } from '@/api/admin'
 import { useDebounced } from '@/features/dashboard/useDebounced'
 import DashHeader from '@/components/dashboard/DashHeader'
@@ -15,10 +15,13 @@ import SearchField from '@/components/form/SearchField'
 import SelectField from '@/components/form/SelectField'
 import ActionMenu from '@/components/dashboard/ActionMenu'
 
+/** Committee role(s) and appointed positions, otherwise General member. */
+const positionText = (m) => [...m.roles.map((r) => r.label), ...m.positions.map((p) => p.label)].join(', ') || 'General member'
+
 export default function MembersAdminPage() {
   const { user } = useAuth()
   const qc = useQueryClient()
-  const seesAllBranches = can(user, 'organization.manage')
+  const seesAllBranches = seesAll(user)
 
   const [q, setQ] = useState('')
   const [status, setStatus] = useState('all')
@@ -51,7 +54,7 @@ export default function MembersAdminPage() {
     { key: 'member_no', header: 'Member no.' },
     { key: 'name', header: 'Name' },
     { key: 'branch', header: 'Branch', render: (m) => m.branch?.name ?? '-' },
-    { key: 'positions', header: 'Position', render: (m) => m.positions.map((p) => p.label).join(', ') || 'General member' },
+    { key: 'positions', header: 'Position', render: (m) => positionText(m) },
     { key: 'phone', header: 'Phone', render: (m) => m.phone ?? '-' },
     { key: 'expires_at', header: 'Expires', render: (m) => m.expires_at ?? '-' },
     { key: 'status', header: 'Status', render: (m) => <StatusBadge status={m.membership === 'expired' ? 'expired' : m.status} /> },
@@ -90,7 +93,7 @@ export default function MembersAdminPage() {
       <DetailDialog open={!!viewing} title={viewing?.name ?? ''} onClose={() => setViewing(null)}
         rows={viewing ? [
           ['Member no.', viewing.member_no], ['Status', viewing.status], ['Branch', viewing.branch?.name],
-          ['Position', viewing.positions.map((p) => p.label).join(', ') || 'General member'],
+          ['Position', positionText(viewing)],
           ['Email', viewing.email], ['Phone', viewing.phone], ['Gender', viewing.gender], ['Occupation', viewing.occupation],
           ['Province', viewing.province], ['District', viewing.district], ['Member since', viewing.joined_at], ['Expires', viewing.expires_at], ['Address', viewing.address],
         ] : []} />

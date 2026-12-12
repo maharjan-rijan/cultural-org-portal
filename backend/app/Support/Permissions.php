@@ -39,6 +39,23 @@ final class Permissions
     /** Every role the system knows, staff first. */
     public const ROLES = [...self::STAFF_ROLES, 'member'];
 
+    /** Display names (the React app has the same list in src/config/permissions.js). */
+    public const LABELS = [
+        'super-admin' => 'Super admin',
+        'admin' => 'Admin',
+        'chairperson' => 'Chairperson',
+        'vice-chairperson' => 'Vice-chairperson',
+        'general-secretary' => 'General secretary',
+        'secretary' => 'Secretary',
+        'treasurer' => 'Treasurer',
+        'executive-member' => 'Executive member',
+        'branch-chairperson' => 'Branch chairperson',
+        'branch-secretary' => 'Branch secretary',
+        'branch-treasurer' => 'Branch treasurer',
+        'membership-officer' => 'Membership officer',
+        'member' => 'Member',
+    ];
+
     /** @return array<string, string[]> */
     public static function map(): array
     {

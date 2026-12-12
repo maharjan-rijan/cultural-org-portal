@@ -1,7 +1,7 @@
 import { useState } from 'react'
 import { keepPreviousData, useMutation, useQuery, useQueryClient } from '@tanstack/react-query'
 import { useAuth } from '@/store/AuthContext'
-import { can } from '@/config/permissions'
+import { can, seesAllBranches as seesAll } from '@/config/permissions'
 import { adminApi, errorText } from '@/api/admin'
 import { useDebounced } from '@/features/dashboard/useDebounced'
 import DashHeader from '@/components/dashboard/DashHeader'
@@ -29,7 +29,7 @@ export default function ApplicationsPage() {
   const { user } = useAuth()
   const qc = useQueryClient()
   const canAct = can(user, 'applications.decide')
-  const seesAllBranches = can(user, 'organization.manage') // admin, super admin
+  const seesAllBranches = seesAll(user) // admin or central committee
 
   const [status, setStatus] = useState('pending')
   const [q, setQ] = useState('')

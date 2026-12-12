@@ -29,7 +29,6 @@ const resources = {
           officeManager: "Office Managers",
           advisor: "Advisors",
           executive: "Executive Members",
-          general: "General Members",
           membershipForm: "Membership Form",
         },
       },

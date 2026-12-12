@@ -22,7 +22,7 @@ export default function HomePage() {
       // <UpcomingEvents events={c.events} documents={c.documents} />
       <ChairpersonAbout chairperson={c.chairperson} about={c.about} />
       <CulturePillars pillars={c.pillars} />
-      <Leadership leaders={c.leaders} />
+      <Leadership />
       <GalleryPreview items={c.gallery} />
       <JoinBand content={c.join} />
     </>

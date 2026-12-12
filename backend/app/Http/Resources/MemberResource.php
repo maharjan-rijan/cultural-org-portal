@@ -7,7 +7,6 @@ use App\Support\Access;
 use App\Support\Permissions;
 use Illuminate\Http\Request;
 use Illuminate\Http\Resources\Json\JsonResource;
-use Illuminate\Support\Facades\Storage;
 
 /** @mixin \App\Models\User */
 class MemberResource extends JsonResource
@@ -34,6 +33,8 @@ class MemberResource extends JsonResource
             'joined_at'   => ($this->member_since ?? $this->created_at)?->toDateString(),
             'expires_at'  => $this->membership_expires_at?->toDateString(),
             'membership'  => $this->membership_expires_at === null ? null : ($this->membershipIsValid() ? 'valid' : 'expired'),
+            'roles'       => collect($this->getRoleNames())->intersect(Permissions::STAFF_ROLES)
+                ->map(fn($r) => ['name' => $r, 'label' => Permissions::LABELS[$r] ?? $r])->values(),
             'positions'   => $this->positions
                 ->whereNull('ended_at')
                 ->map(fn($p) => ['id' => $p->id, 'position' => $p->position, 'label' => MemberPosition::POSITIONS[$p->position] ?? $p->position])
