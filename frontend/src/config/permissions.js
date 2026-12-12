@@ -1,23 +1,35 @@
 // Role -> permission map used by the UI. Mirrors app/Support/Permissions.php in Laravel.
 // The API enforces the same rules; hiding a button here is only a convenience, never the security.
-export const STAFF_ROLES = [
-  "super-admin",
-  "admin",
-  "content-editor",
-  "reviewer",
-  "event-manager",
-  "membership-officer",
-  "chapter-admin",
+export const SYSTEM_ROLES = ["super-admin", "admin"];
+export const CENTRAL_ROLES = [
+  "chairperson",
+  "vice-chairperson",
+  "general-secretary",
+  "secretary",
+  "treasurer",
+  "executive-member",
 ];
+export const BRANCH_ROLES = [
+  "branch-chairperson",
+  "branch-secretary",
+  "branch-treasurer",
+  "membership-officer",
+];
+export const STAFF_ROLES = [...SYSTEM_ROLES, ...CENTRAL_ROLES, ...BRANCH_ROLES];
 
 export const ROLE_LABELS = {
   "super-admin": "Super admin",
   admin: "Admin",
-  "content-editor": "Content editor",
-  reviewer: "Reviewer",
-  "event-manager": "Event manager",
+  chairperson: "Chairperson",
+  "vice-chairperson": "Vice-chairperson",
+  "general-secretary": "General secretary",
+  secretary: "Secretary",
+  treasurer: "Treasurer",
+  "executive-member": "Executive member",
+  "branch-chairperson": "Branch chairperson",
+  "branch-secretary": "Branch secretary",
+  "branch-treasurer": "Branch treasurer",
   "membership-officer": "Membership officer",
-  "chapter-admin": "Branch admin",
   member: "Member",
 };
 
@@ -26,29 +38,24 @@ const PERMISSIONS = {
   "member.access": ["member", ...STAFF_ROLES],
 
   // General membership applications: the membership officer of the chosen branch schedules the interview
-  // and approves / rejects (a branch admin may too). An admin only reviews.
-  "applications.review": ["admin", "membership-officer", "chapter-admin"],
-  "applications.schedule": ["membership-officer", "chapter-admin"],
-  "applications.decide": ["membership-officer", "chapter-admin"],
+  // and approves / rejects (so may the branch chairperson). Others only review.
+  "applications.review": ["admin", "chairperson", "general-secretary", "branch-chairperson", "branch-secretary", "membership-officer"],
+  "applications.schedule": ["branch-chairperson", "branch-secretary", "membership-officer"],
+  "applications.decide": ["branch-chairperson", "membership-officer"],
 
-  // Members list: admins see everyone, a branch admin only their branch.
-  "members.view": [
-    "admin",
-    "membership-officer",
-    "chapter-admin",
-    "event-manager",
-  ],
-  "members.manage": ["admin", "chapter-admin"],
+  // Members list: central committee sees everyone, a branch committee only their branch.
+  "members.view": ["admin", ...CENTRAL_ROLES, ...BRANCH_ROLES],
+  "members.manage": ["admin", "chairperson", "general-secretary", "branch-chairperson"],
 
-  // Organizers, office managers, advisors, executive members: a branch admin nominates, an admin decides.
-  "positions.review": ["admin", "chapter-admin"],
-  "positions.nominate": ["chapter-admin"],
-  "positions.manage": ["admin"],
+  // Organizers, office managers, advisors, executive members: the branch chairperson nominates, the central committee decides.
+  "positions.review": ["admin", "chairperson", "general-secretary", "branch-chairperson"],
+  "positions.nominate": ["branch-chairperson"],
+  "positions.manage": ["admin", "chairperson", "general-secretary"],
 
-  "branch.update": ["admin", "chapter-admin"],
-  "posts.manage": ["admin", "content-editor", "reviewer"],
-  "events.manage": ["admin", "event-manager"],
-  "organization.manage": ["admin"],
+  "branch.update": ["admin", "chairperson", "branch-chairperson"],
+  "posts.manage": ["admin", "general-secretary", "secretary"],
+  "events.manage": ["admin", "general-secretary", "secretary"],
+  "organization.manage": ["admin", "chairperson", "general-secretary"],
   "users.manage": ["admin"],
   "settings.manage": ["admin"],
 };

@@ -16,8 +16,6 @@ use Spatie\Permission\Models\Role;
 
 class AdminUserController extends Controller
 {
-    private const BRANCH_ROLES = ['membership-officer', 'chapter-admin'];
-
     /** GET /admin/users?q=&role=   The signed-in user is never in the list. */
     public function index(Request $request): AnonymousResourceCollection
     {
@@ -43,8 +41,8 @@ class AdminUserController extends Controller
             'email' => ['required', 'email', 'max:190', 'unique:users,email'],
             'phone' => ['nullable', 'regex:/^9[678]\d{8}$/', 'unique:users,phone'],
             'role'  => ['required', Rule::in($this->assignableRoles($request->user()))],
-            // A membership officer or branch admin works for one branch, so the branch is required for them.
-            'branch_id' => [Rule::requiredIf(in_array($request->input('role'), self::BRANCH_ROLES, true)), 'nullable', 'integer', 'exists:branches,id'],
+            // A branch committee member works for one branch, so the branch is required for them.
+            'branch_id' => [Rule::requiredIf(in_array($request->input('role'), Permissions::BRANCH_ROLES, true)), 'nullable', 'integer', 'exists:branches,id'],
         ]);
 
         $user = User::create([
@@ -76,7 +74,7 @@ class AdminUserController extends Controller
         return response()->json(['user' => new UserResource($user->load('roles'))]);
     }
 
-    /** PUT /admin/users/{user}/roles { roles: ['content-editor'] } */
+    /** PUT /admin/users/{user}/roles { roles: ['secretary'] } */
     public function setRoles(Request $request, User $user): JsonResponse
     {
         $this->guardTarget($request, $user);
@@ -86,8 +84,8 @@ class AdminUserController extends Controller
             'branch_id' => ['nullable', 'integer', 'exists:branches,id'],
         ]);
 
-        if (array_intersect($data['roles'], self::BRANCH_ROLES) && ! ($data['branch_id'] ?? $user->branch_id)) {
-            abort(422, 'Choose a branch for a membership officer or branch admin.');
+        if (array_intersect($data['roles'], Permissions::BRANCH_ROLES) && ! ($data['branch_id'] ?? $user->branch_id)) {
+            abort(422, 'Choose a branch for a branch committee member.');
         }
 
         if (isset($data['branch_id'])) {

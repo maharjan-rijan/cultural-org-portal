@@ -2,17 +2,21 @@
 
 namespace Database\Seeders;
 
+use App\Support\Permissions;
 use Illuminate\Database\Seeder;
 use Spatie\Permission\Models\Role;
 use Spatie\Permission\PermissionRegistrar;
 
+/**
+ * Roles of the organization charter (see App\Support\Permissions for who may do what).
+ * Role names double as slugs; display labels live in the React app (src/config/permissions.js).
+ */
 class RoleSeeder extends Seeder
 {
-    // Role names double as slugs. Display labels live in the React app (src/config/permissions.js).
-    public const ROLES = [
-        'super-admin', 'admin', 'content-editor', 'reviewer', 'event-manager',
-        'membership-officer', 'chapter-admin', 'member',
-    ];
+    public const ROLES = Permissions::ROLES;
+
+    /** Roles of the old setup. They are removed so nobody keeps an outdated role. */
+    public const RETIRED = ['content-editor', 'reviewer', 'event-manager', 'chapter-admin'];
 
     public function run(): void
     {
@@ -21,5 +25,7 @@ class RoleSeeder extends Seeder
         foreach (self::ROLES as $name) {
             Role::findOrCreate($name, 'web');
         }
+
+        Role::whereIn('name', self::RETIRED)->where('guard_name', 'web')->get()->each->delete();
     }
 }

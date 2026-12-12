@@ -3,21 +3,41 @@
 namespace App\Support;
 
 /**
- * Role -> permission map. Mirrors src/config/permissions.js in the React app.
+ * The organization charter as roles and permissions. Mirrors src/config/permissions.js in the React app.
  * The API is the real security boundary. super-admin always passes (see Gate::before).
- * Branch rules (a branch admin only sees their own branch) are applied separately by App\Support\Access.
+ * Branch rules (a branch officer only sees their own branch) are applied separately by App\Support\Access.
+ *
+ *   System ........ super-admin, admin
+ *   Central committee (see every branch): chairperson, vice-chairperson, general-secretary, secretary,
+ *                   treasurer, executive-member
+ *   Branch committee (own branch only):   branch-chairperson, branch-secretary, branch-treasurer, membership-officer
+ *   Everyone else . member
  */
 final class Permissions
 {
+    public const SYSTEM_ROLES = ['super-admin', 'admin'];
+
+    public const CENTRAL_ROLES = ['chairperson', 'vice-chairperson', 'general-secretary', 'secretary', 'treasurer', 'executive-member'];
+
+    public const BRANCH_ROLES = ['branch-chairperson', 'branch-secretary', 'branch-treasurer', 'membership-officer'];
+
     public const STAFF_ROLES = [
         'super-admin',
         'admin',
-        'content-editor',
-        'reviewer',
-        'event-manager',
+        'chairperson',
+        'vice-chairperson',
+        'general-secretary',
+        'secretary',
+        'treasurer',
+        'executive-member',
+        'branch-chairperson',
+        'branch-secretary',
+        'branch-treasurer',
         'membership-officer',
-        'chapter-admin',
     ];
+
+    /** Every role the system knows, staff first. */
+    public const ROLES = [...self::STAFF_ROLES, 'member'];
 
     /** @return array<string, string[]> */
     public static function map(): array
@@ -27,24 +47,25 @@ final class Permissions
             'member.access'        => ['member', ...self::STAFF_ROLES],
 
             // General membership applications. The membership officer of the chosen branch schedules the
-            // interview and approves / rejects (a branch admin may too). Admins only review.
-            'applications.review'   => ['admin', 'membership-officer', 'chapter-admin'],
-            'applications.schedule' => ['membership-officer', 'chapter-admin'],
-            'applications.decide'   => ['membership-officer', 'chapter-admin'],
+            // interview and approves / rejects (so may the branch chairperson). Others only review.
+            'applications.review'   => ['admin', 'chairperson', 'general-secretary', 'branch-chairperson', 'branch-secretary', 'membership-officer'],
+            'applications.schedule' => ['branch-chairperson', 'branch-secretary', 'membership-officer'],
+            'applications.decide'   => ['branch-chairperson', 'membership-officer'],
 
-            // Member list: admins see everyone, a branch admin only their branch.
-            'members.view'         => ['admin', 'membership-officer', 'chapter-admin', 'event-manager'],
-            'members.manage'       => ['admin', 'chapter-admin'],      // suspend / reactivate
+            // Member list: the central committee sees everyone, a branch committee only their branch.
+            'members.view'         => ['admin', ...self::CENTRAL_ROLES, ...self::BRANCH_ROLES],
+            'members.manage'       => ['admin', 'chairperson', 'general-secretary', 'branch-chairperson'],   // suspend / reactivate
 
-            // Positions (organizer, office manager, advisor, executive): branch admins nominate, admins decide.
-            'positions.review'     => ['admin', 'chapter-admin'],
-            'positions.nominate'   => ['chapter-admin'],
-            'positions.manage'     => ['admin'],                        // approve / reject / appoint / end
+            // Positions (organizer, office manager, advisor, executive): the branch chairperson nominates,
+            // the central committee decides.
+            'positions.review'     => ['admin', 'chairperson', 'general-secretary', 'branch-chairperson'],
+            'positions.nominate'   => ['branch-chairperson'],
+            'positions.manage'     => ['admin', 'chairperson', 'general-secretary'],                          // approve / reject / appoint / end
 
-            'branch.update'        => ['admin', 'chapter-admin'],       // a branch admin: own branch only
-            'posts.manage'         => ['admin', 'content-editor', 'reviewer'],
-            'events.manage'        => ['admin', 'event-manager'],
-            'organization.manage'  => ['admin'],
+            'branch.update'        => ['admin', 'chairperson', 'branch-chairperson'],                         // branch chairperson: own branch only
+            'posts.manage'         => ['admin', 'general-secretary', 'secretary'],
+            'events.manage'        => ['admin', 'general-secretary', 'secretary'],
+            'organization.manage'  => ['admin', 'chairperson', 'general-secretary'],
             'users.manage'         => ['admin'],
             'settings.manage'      => ['admin'],
         ];

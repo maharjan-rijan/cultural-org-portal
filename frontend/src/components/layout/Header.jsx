@@ -56,11 +56,11 @@ export default function Header() {
   const { t } = useTranslation();
 
   return (
-    <Disclosure as="header" className="border-b border-line bg-surface">
+    <Disclosure as="div" className="contents">
       {({ open, close }) => (
         <>
           {/* Secondary header (masthead) with sunset photo background */}
-          <div className="relative isolate overflow-hidden border-b border-line bg-[#2a0f5c]">
+          <header className="relative isolate overflow-hidden border-b border-line bg-[#2a0f5c]">
             <picture>
               <source media="(min-width: 768px)" srcSet={headerBg} />
               <img
@@ -119,9 +119,10 @@ export default function Header() {
                 </div>
               </div>
             </Container>
-          </div>
+          </header>
 
-          {/* Nav bar */}
+          {/* Sticky nav bar: stays fixed at the top while scrolling */}
+          <div className="sticky top-0 z-40 border-b border-line bg-surface shadow-sm">
           <Container className="flex items-center justify-between py-1">
             <span className="font-head text-lg font-bold lg:hidden">
               {t("nav.menu")}
@@ -162,7 +163,7 @@ export default function Header() {
           <DisclosurePanel
             as="nav"
             aria-label="Mobile"
-            className="border-t border-line lg:hidden"
+            className="max-h-[calc(100dvh-3.5rem)] overflow-y-auto border-t border-line lg:hidden"
           >
             <Container className="flex flex-col py-2">
               {navItems.map((item) =>
@@ -220,6 +221,7 @@ export default function Header() {
               </Button>
             </Container>
           </DisclosurePanel>
+          </div>
         </>
       )}
     </Disclosure>

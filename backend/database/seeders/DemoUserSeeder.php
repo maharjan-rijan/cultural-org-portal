@@ -16,15 +16,27 @@ class DemoUserSeeder extends Seeder
 
         // role, name, email, phone, branch_id, member_no
         $accounts = [
-            ['super-admin',        'Demo Super Admin',        'superadmin@example.org',  '9800000001', null,       null],
-            ['admin',              'Demo Admin',              'admin@example.org',       '9800000002', null,       null],
-            ['content-editor',     'Demo Content Editor',     'editor@example.org',      '9800000003', null,       null],
-            ['reviewer',           'Demo Reviewer',           'reviewer@example.org',    '9800000004', null,       null],
-            ['event-manager',      'Demo Event Manager',      'events@example.org',      '9800000005', null,       null],
+            // System
+            ['super-admin',        'Demo Super Admin',        'superadmin@example.org',  '9800000001', null, null],
+            ['admin',              'Demo Admin',              'admin@example.org',       '9800000002', null, null],
+
+            // Central committee (every branch)
+            ['chairperson',        'Demo Chairperson',        'chairperson@example.org',        '9800000003', null, null],
+            ['vice-chairperson',   'Demo Vice-chairperson',   'vicechairperson@example.org',    '9800000004', null, null],
+            ['general-secretary',  'Demo General Secretary',  'generalsecretary@example.org',   '9800000005', null, null],
+            ['secretary',          'Demo Secretary',          'secretary@example.org',          '9800000007', null, null],
+            ['treasurer',          'Demo Treasurer',          'treasurer@example.org',          '9800000014', null, null],
+            ['executive-member',   'Demo Executive Member',   'executive@example.org',          '9800000015', null, null],
+
+            // Branch committees (own branch only)
+            ['branch-chairperson', 'Demo Branch Chairperson (Kathmandu)', 'branch@example.org',  '9800000008', $kathmandu, null],
+            ['branch-chairperson', 'Demo Branch Chairperson (Pokhara)',   'branch2@example.org', '9800000012', $pokhara,   null],
+            ['branch-secretary',   'Demo Branch Secretary (Kathmandu)',   'branchsecretary@example.org', '9800000016', $kathmandu, null],
+            ['branch-treasurer',   'Demo Branch Treasurer (Kathmandu)',   'branchtreasurer@example.org', '9800000017', $kathmandu, null],
             ['membership-officer', 'Demo Membership Officer (Kathmandu)', 'membership@example.org',  '9800000006', $kathmandu, null],
             ['membership-officer', 'Demo Membership Officer (Pokhara)',   'membership2@example.org', '9800000013', $pokhara,   null],
-            ['chapter-admin',      'Demo Branch Admin (Kathmandu)', 'branch@example.org',  '9800000008', $kathmandu, null],
-            ['chapter-admin',      'Demo Branch Admin (Pokhara)',   'branch2@example.org',  '9800000012', $pokhara,   null],
+
+            // General member
             ['member',             'Demo Member',             'member@example.org',      '9800000009', $kathmandu, 'GM-9001'],
         ];
 
@@ -35,10 +47,10 @@ class DemoUserSeeder extends Seeder
             );
             $user->forceFill(['branch_id' => $branchId, 'member_no' => $memberNo, 'member_since' => today()->subMonths(2), 'membership_expires_at' => today()->subMonths(2)->addYear()])->save();
             $user->syncRoles([$role]);
-            $user->issueMembership(); // every account has an ID card (staff get a generated number)
+            $user->issueMembership(); // every account has an ID card (committee members get a generated number)
         }
 
-        // Ordinary members spread over the Kathmandu and Pokhara branches (and a few others).
+        // Ordinary members spread over the branches.
         $branchIds = Branch::pluck('id')->all();
         User::factory()->count(20)->create()->each(function (User $u, int $i) use ($branchIds) {
             $u->forceFill([

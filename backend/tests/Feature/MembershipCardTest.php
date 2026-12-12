@@ -27,7 +27,7 @@ class MembershipCardTest extends TestCase
     private function branchAdmin(): User
     {
         $u = User::factory()->create(['branch_id' => $this->ktm->id]);
-        $u->assignRole('chapter-admin');
+        $u->assignRole('branch-chairperson');
 
         return $u;
     }
@@ -36,13 +36,8 @@ class MembershipCardTest extends TestCase
     {
         Notification::fake();
         $app = MembershipApplication::create([
-            'name' => 'New Person',
-            'email' => 'new@example.com',
-            'phone' => '9841234567',
-            'date_of_birth' => '1990-01-01',
-            'province' => 'Bagmati',
-            'branch_id' => $this->ktm->id,
-            'address' => 'Somewhere',
+            'name' => 'New Person', 'email' => 'new@example.com', 'phone' => '9841234567', 'date_of_birth' => '1990-01-01',
+            'province' => 'Bagmati', 'branch_id' => $this->ktm->id, 'address' => 'Somewhere',
             'form_data' => ['district' => 'Kathmandu', 'municipality' => 'KMC', 'ward' => '5', 'gender' => 'female', 'tole' => 'Asan', 'profession' => 'Teacher'],
         ]);
         Sanctum::actingAs($this->branchAdmin());
@@ -72,13 +67,8 @@ class MembershipCardTest extends TestCase
         $this->getJson('/api/v1/me')->assertOk()->assertJsonPath('user.application_status', null)->assertJsonPath('user.member_no', null);
 
         MembershipApplication::create([
-            'name' => 'V',
-            'email' => 'visitor@example.com',
-            'phone' => '9841234567',
-            'date_of_birth' => '1990-01-01',
-            'province' => 'Bagmati',
-            'branch_id' => $this->ktm->id,
-            'address' => 'Somewhere',
+            'name' => 'V', 'email' => 'visitor@example.com', 'phone' => '9841234567', 'date_of_birth' => '1990-01-01',
+            'province' => 'Bagmati', 'branch_id' => $this->ktm->id, 'address' => 'Somewhere',
         ]);
         $this->getJson('/api/v1/me')->assertJsonPath('user.application_status', 'pending');
     }

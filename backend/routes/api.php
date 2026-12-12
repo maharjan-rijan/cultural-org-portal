@@ -110,7 +110,7 @@ Route::prefix('v1')->group(function () {
                 Route::get('users', [AdminUserController::class, 'index'])->name('users.index');   // ?q=&role=  (never lists you)
                 Route::post('users', [AdminUserController::class, 'store'])->name('users.store'); // { name, email, phone?, role }
                 Route::patch('users/{user}/status', [AdminUserController::class, 'setStatus'])->name('users.status'); // { status: active|suspended }
-                Route::put('users/{user}/roles', [AdminUserController::class, 'setRoles'])->name('users.roles');      // { roles: ['content-editor'] }
+                Route::put('users/{user}/roles', [AdminUserController::class, 'setRoles'])->name('users.roles');      // { roles: ['secretary'] }
             });
         });
     });

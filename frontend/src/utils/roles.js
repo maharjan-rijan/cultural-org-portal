@@ -1,7 +1,4 @@
-const STAFF_ROLES = [
-  'super-admin', 'admin', 'content-editor', 'reviewer',
-  'event-manager', 'membership-officer', 'chapter-admin',
-]
+import { STAFF_ROLES } from '@/config/permissions'
 
 /** Where to send a user right after login. */
 export function homeFor(user) {

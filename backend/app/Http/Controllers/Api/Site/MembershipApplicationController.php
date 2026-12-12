@@ -21,7 +21,7 @@ class MembershipApplicationController extends Controller
         $data['photo_path'] = $request->file('photo')->store('applications/photos', 'public'); // random file name
 
         $application = MembershipApplication::create($data);
-        $application->forceFill(['reference' => 'APP-' . str_pad((string) $application->id, 6, '0', STR_PAD_LEFT)])->save();
+        $application->forceFill(['reference' => 'APP-'.str_pad((string) $application->id, 6, '0', STR_PAD_LEFT)])->save();
         $application->load('branch');
 
         $this->notify($application);
@@ -29,13 +29,13 @@ class MembershipApplicationController extends Controller
         return response()->json(['message' => 'Application received.', 'reference' => $application->reference], 201);
     }
 
-    /** Tell the branch's membership officers (or, if it has none, its branch admins) and confirm to the applicant. */
+    /** Tell the branch's membership officers (or, if it has none, its branch chairperson) and confirm to the applicant. */
     private function notify(MembershipApplication $application): void
     {
         try {
             $officers = User::role('membership-officer')->where('branch_id', $application->branch_id)->where('status', 'active')->get();
             if ($officers->isEmpty()) {
-                $officers = User::role('chapter-admin')->where('branch_id', $application->branch_id)->where('status', 'active')->get();
+                $officers = User::role('branch-chairperson')->where('branch_id', $application->branch_id)->where('status', 'active')->get();
             }
 
             Notification::send($officers, new NewApplicationReceived($application));

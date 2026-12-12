@@ -159,7 +159,7 @@ class ApprovalFlowTest extends TestCase
     {
         $nominee = $this->member($this->ktm);
 
-        Sanctum::actingAs($this->staff('chapter-admin', $this->ktm));
+        Sanctum::actingAs($this->staff('branch-chairperson', $this->ktm));
         $id = $this->postJson('/api/v1/admin/position-requests', ['user_id' => $nominee->id, 'position' => 'advisor'])
             ->assertCreated()->json('data.id');
         $this->postJson("/api/v1/admin/position-requests/{$id}/decision", ['decision' => 'approved'])->assertForbidden();
@@ -174,7 +174,7 @@ class ApprovalFlowTest extends TestCase
     public function test_branch_admin_cannot_nominate_another_branchs_member(): void
     {
         $outsider = $this->member($this->pkr);
-        Sanctum::actingAs($this->staff('chapter-admin', $this->ktm));
+        Sanctum::actingAs($this->staff('branch-chairperson', $this->ktm));
 
         $this->postJson('/api/v1/admin/position-requests', ['user_id' => $outsider->id, 'position' => 'executive'])->assertForbidden();
     }
@@ -193,7 +193,7 @@ class ApprovalFlowTest extends TestCase
     {
         $mine = $this->member($this->ktm);
         $theirs = $this->member($this->pkr);
-        Sanctum::actingAs($this->staff('chapter-admin', $this->ktm));
+        Sanctum::actingAs($this->staff('branch-chairperson', $this->ktm));
 
         $this->patchJson("/api/v1/admin/members/{$mine->id}/status", ['status' => 'suspended'])->assertOk();
         $this->patchJson("/api/v1/admin/members/{$theirs->id}/status", ['status' => 'suspended'])->assertForbidden();

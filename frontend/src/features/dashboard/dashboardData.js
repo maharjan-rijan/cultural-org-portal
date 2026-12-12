@@ -8,8 +8,8 @@ export const posts = Array.from({ length: 10 }, (_, i) => ({
 
 export const users = [
   { id: 1, name: '[Name]', email: 'admin@example.org', role: 'admin' },
-  { id: 2, name: '[Name]', email: 'editor@example.org', role: 'content-editor' },
-  { id: 3, name: '[Name]', email: 'reviewer@example.org', role: 'reviewer' },
+  { id: 2, name: '[Name]', email: 'secretary@example.org', role: 'secretary' },
+  { id: 3, name: '[Name]', email: 'chairperson@example.org', role: 'chairperson' },
   { id: 4, name: '[Name]', email: 'membership@example.org', role: 'membership-officer' },
-  { id: 5, name: '[Name]', email: 'branch@example.org', role: 'chapter-admin' },
+  { id: 5, name: '[Name]', email: 'branch@example.org', role: 'branch-chairperson' },
 ]
