@@ -1,6 +1,8 @@
 <?php
 
+use App\Http\Controllers\Api\Admin\AboutController as AdminAboutController;
 use App\Http\Controllers\Api\Admin\AdminBranchController;
+use App\Http\Controllers\Api\Admin\ContentController as AdminContentController;
 use App\Http\Controllers\Api\Admin\AdminCommitteeController;
 use App\Http\Controllers\Api\Admin\AdminMemberController;
 use App\Http\Controllers\Api\Admin\AdminUserController;
@@ -14,7 +16,9 @@ use App\Http\Controllers\Api\Auth\EmailVerificationController;
 use App\Http\Controllers\Api\Auth\PasswordResetController;
 use App\Http\Controllers\Api\Member\ExecutiveApplicationController;
 use App\Http\Controllers\Api\Member\ProfileController;
+use App\Http\Controllers\Api\Site\AboutController;
 use App\Http\Controllers\Api\Site\BranchController;
+use App\Http\Controllers\Api\Site\ContentController;
 use App\Http\Controllers\Api\Site\CommitteeController;
 use App\Http\Controllers\Api\Site\PositionDirectoryController;
 use App\Http\Controllers\Api\Site\MembershipApplicationController;
@@ -34,6 +38,9 @@ Route::prefix('v1')->group(function () {
         Route::get('branches/directory', [BranchController::class, 'directory'])->name('branches.directory');   // branches + their committee
         Route::get('members/positions/{position}', [PositionDirectoryController::class, 'index'])->name('members.positions');   // organizers, office managers, advisors, executive members
         Route::get('committee/central', [CommitteeController::class, 'central'])->name('committee.central');       // central committee
+        Route::get('content/{type}', [ContentController::class, 'index'])->name('content.index');                    // culture | news | gallery (published only)
+        Route::get('content/{type}/{slug}', [ContentController::class, 'show'])->name('content.show');
+        Route::get('about', [AboutController::class, 'index'])->name('about.index');                                // saved About us sections
         Route::get('committee/{level}', [CommitteeController::class, 'units'])->name('committee.units');           // provincial | district | local
     });
     Route::post('membership/applications', [MembershipApplicationController::class, 'store'])->middleware('throttle:5,10')->name('membership.apply');
@@ -82,7 +89,7 @@ Route::prefix('v1')->group(function () {
         // Anyone with a staff role. Each block adds the one permission it needs.
         Route::prefix('admin')->name('admin.')->middleware('can:admin.access')->group(function () {
 
-            Route::get('ping', fn() => ['ok' => true])->name('ping');
+            Route::get('ping', fn () => ['ok' => true])->name('ping');
             Route::get('summary', [DashboardController::class, 'summary'])->name('summary'); // numbers are limited to the viewer's branch
 
             /* ------------------------------------ Membership applications
@@ -135,6 +142,17 @@ Route::prefix('v1')->group(function () {
                 Route::put('committees/{committee}', [AdminCommitteeController::class, 'update'])->name('committees.update');
                 Route::delete('committees/{committee}', [AdminCommitteeController::class, 'destroy'])->name('committees.destroy');
             });
+
+            /* ------------------------------------ Culture, News, Gallery: super admin, secretary, branch secretary */
+            Route::middleware('can:content.manage')->group(function () {
+                Route::get('content/{type}', [AdminContentController::class, 'index'])->name('content.index');
+                Route::post('content/{type}', [AdminContentController::class, 'store'])->name('content.store');                       // multipart
+                Route::put('content/{type}/{item}', [AdminContentController::class, 'update'])->name('content.update');               // multipart: POST + _method=PUT
+                Route::delete('content/{type}/{item}', [AdminContentController::class, 'destroy'])->name('content.destroy');
+            });
+
+            /* ------------------------------------ About us text: super admin only. No create or delete on purpose. */
+            Route::put('about/{key}', [AdminAboutController::class, 'update'])->middleware('can:about.manage')->name('about.update');
 
             /* ---------------------------------------------- Users and roles (admin) */
             Route::middleware('can:users.manage')->group(function () {

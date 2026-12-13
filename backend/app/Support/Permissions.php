@@ -2,7 +2,17 @@
 
 namespace App\Support;
 
-
+/**
+ * The organization charter as roles and permissions. Mirrors src/config/permissions.js in the React app.
+ * The API is the real security boundary. super-admin always passes (see Gate::before).
+ * Branch rules (a branch officer only sees their own branch) are applied separately by App\Support\Access.
+ *
+ *   System ........ super-admin, admin
+ *   Central committee (see every branch): chairperson, vice-chairperson, general-secretary, secretary,
+ *                   treasurer, executive-member
+ *   Branch committee (own branch only):   branch-chairperson, branch-secretary, branch-treasurer, membership-officer
+ *   Everyone else . member
+ */
 final class Permissions
 {
     public const SYSTEM_ROLES = ['super-admin', 'admin'];
@@ -58,8 +68,12 @@ final class Permissions
             'executive-applications.schedule'  => ['secretary'],
             'executive-applications.decide'    => ['secretary'],
 
-            // Culture, News and Gallery pages of the dashboard (the screens exist, the backend comes later).
-            'content.manage'       => ['admin', 'chairperson', 'vice-chairperson', 'general-secretary'],
+            // Culture, News and Gallery: the central secretary (everything) and a branch secretary (own branch only).
+            // Super admin passes every check through Gate::before.
+            'content.manage'       => ['secretary', 'branch-secretary'],
+
+            // About us page text. Nobody is listed on purpose: only the super admin passes.
+            'about.manage'         => [],
 
             'branch.update'        => ['admin', 'chairperson', 'branch-chairperson'],                         // branch chairperson: own branch only
             'posts.manage'         => ['admin', 'general-secretary', 'secretary'],

@@ -1,4 +1,4 @@
-import { useMemo } from 'react'
+import { keepPreviousData, useQuery } from '@tanstack/react-query'
 import SeoHead from '@/components/common/SeoHead'
 import PageHeader from '@/components/common/PageHeader'
 import Section from '@/components/common/Section'
@@ -7,25 +7,21 @@ import SearchField from '@/components/form/SearchField'
 import Pagination from '@/components/data/Pagination'
 import EmptyState from '@/components/ui/EmptyState'
 import { useListParams } from '@/hooks/useListParams'
+import { contentApi } from '@/api/content'
+import { toPost } from '@/features/content/toPost'
 import { cx } from '@/utils/cx'
-import { categoryOptions, posts } from '@/features/news/newsData'
 
 const PAGE_SIZE = 6
 const crumbs = [{ label: 'Home', to: '/' }, { label: 'News' }]
+const categoryOptions = [{ value: '', label: 'All' }, ...['Notice', 'Reports', 'Events', 'Language'].map((c) => ({ value: c, label: c }))]
 
 export default function NewsPage() {
   const { values, page, setParams } = useListParams(['q', 'category'])
+  const params = { page, per_page: PAGE_SIZE, q: values.q.trim() || undefined, category: values.category || undefined }
+  const list = useQuery({ queryKey: ['content', 'news', params], queryFn: () => contentApi.list('news', params), placeholderData: keepPreviousData })
 
-  const filtered = useMemo(() => {
-    const q = values.q.trim().toLowerCase()
-    return posts.filter(
-      (p) => (!values.category || p.category === values.category) && (!q || `${p.title} ${p.excerpt}`.toLowerCase().includes(q)),
-    )
-  }, [values.q, values.category])
-
-  const pageCount = Math.max(1, Math.ceil(filtered.length / PAGE_SIZE))
-  const current = Math.min(page, pageCount)
-  const visible = filtered.slice((current - 1) * PAGE_SIZE, current * PAGE_SIZE)
+  const posts = (list.data?.data ?? []).map(toPost)
+  const pageCount = Math.max(1, list.data?.meta?.last_page ?? 1)
 
   return (
     <>
@@ -49,15 +45,17 @@ export default function NewsPage() {
           </div>
         </div>
 
-        {visible.length ? (
-          <div className="grid gap-6 sm:grid-cols-2 lg:grid-cols-3">
-            {visible.map((p) => <PostCard key={p.slug} post={p} variant="grid" />)}
-          </div>
-        ) : (
-          <EmptyState title="No articles found" text="Try a different search or category." />
-        )}
+        {list.isPending ? <p role="status" className="text-muted">Loading...</p>
+          : list.isError ? <EmptyState title="News could not be loaded" text="Please try again in a moment." />
+          : posts.length ? (
+            <div className="grid gap-6 sm:grid-cols-2 lg:grid-cols-3">
+              {posts.map((p) => <PostCard key={p.slug} post={p} variant="grid" />)}
+            </div>
+          ) : (
+            <EmptyState title="No articles found" text="Try a different search or category." />
+          )}
 
-        <Pagination page={current} pageCount={pageCount} onChange={(n) => setParams({ page: n })} />
+        <Pagination page={Math.min(page, pageCount)} pageCount={pageCount} onChange={(n) => setParams({ page: n })} />
       </Section>
     </>
   )

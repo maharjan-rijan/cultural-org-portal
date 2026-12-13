@@ -63,7 +63,7 @@ export default function ResetPasswordPage() {
           <p className="leading-relaxed text-muted">
             You can now sign in with your new password.
           </p>
-          <Button to="/login" className="self-start">
+          <Button to="/login" className="self-center">
             Go to sign in
           </Button>
         </div>

@@ -19,7 +19,7 @@ export default function PhotoAlbums({ albums }) {
               </div>
               <div className="p-5">
                 <h3 className="font-head text-lg font-bold leading-snug">{a.title}</h3>
-                <p className="text-sm text-muted">{a.date} · {a.count} photos</p>
+                <p className="text-sm text-muted">{a.date}{a.count ? ` · ${a.count} photo${a.count === 1 ? '' : 's'}` : ''}</p>
               </div>
             </button>
           </li>
@@ -28,7 +28,7 @@ export default function PhotoAlbums({ albums }) {
 
       {active && (
         <Lightbox open onClose={() => setActive(null)} title={active.title}
-          photos={photosFor(active)} index={index} onIndexChange={setIndex} />
+          photos={active.photos ?? photosFor(active)} index={index} onIndexChange={setIndex} />
       )}
     </>
   )

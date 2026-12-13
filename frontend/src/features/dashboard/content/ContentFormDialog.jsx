@@ -7,9 +7,14 @@ import Button from '@/components/ui/Button'
 
 const blank = (fields) => Object.fromEntries(fields.map((f) => [f.name, f.type === 'select' ? f.options[0].value : '']))
 
-/** Add or edit one item. Mount with key={item?.id ?? 'new'} so it starts fresh each time. onSave(values). */
-export default function ContentFormDialog({ open, title, fields, item, onSave, onClose }) {
-  const [values, setValues] = useState(() => ({ ...blank(fields), ...(item ?? {}) }))
+/**
+ * Add or edit one item. Mount with key={item?.id ?? 'new'} so it starts fresh each time.
+ * onSave(values): values.image is a File only when a new picture was chosen; values.remove_image is true when the picture was cleared.
+ * busy / error come from the save request.
+ */
+export default function ContentFormDialog({ open, title, fields, item, onSave, onClose, busy = false, error = '' }) {
+  const [values, setValues] = useState(() => ({ ...blank(fields), ...(item ?? {}), image: undefined }))
+  const [preview, setPreview] = useState(item?.image ?? null) // saved picture or the newly chosen file
   const [tried, setTried] = useState(false)
   const set = (name, v) => setValues((s) => ({ ...s, [name]: v }))
   const missing = (f) => f.required && !String(values[f.name] ?? '').trim()
@@ -18,7 +23,8 @@ export default function ContentFormDialog({ open, title, fields, item, onSave, o
     e.preventDefault()
     setTried(true)
     if (fields.some(missing)) return
-    onSave(values)
+    // Only the form's own fields (an edited item also carries id, slug, branch...).
+    onSave({ ...Object.fromEntries(fields.map((f) => [f.name, values[f.name]])), remove_image: values.remove_image })
   }
 
   const field = (f) => {
@@ -30,11 +36,20 @@ export default function ContentFormDialog({ open, title, fields, item, onSave, o
         <div key={f.name} className="flex flex-col gap-1.5">
           <label htmlFor={`f-${f.name}`} className="text-sm font-semibold">{f.label}</label>
           <div className="flex items-center gap-4">
-            {values[f.name] && <img src={values[f.name]} alt="" className="h-16 w-24 rounded-lg border border-line object-cover" />}
+            {preview && <img src={preview} alt="" className="h-16 w-24 rounded-lg border border-line object-cover" />}
             <input id={`f-${f.name}`} type="file" accept="image/jpeg,image/png,image/webp"
-              onChange={(e) => { const file = e.target.files?.[0]; if (file) set(f.name, URL.createObjectURL(file)) }}
+              onChange={(e) => {
+                const file = e.target.files?.[0]
+                if (!file) return
+                setPreview(URL.createObjectURL(file))
+                setValues((s) => ({ ...s, image: file, remove_image: false }))
+              }}
               className="min-h-12 w-full rounded-xl border border-line bg-surface p-2.5 text-sm file:mr-3 file:rounded-full file:border-0 file:bg-soft file:px-4 file:py-2 file:font-semibold" />
           </div>
+          {preview && (
+            <button type="button" className="self-start text-sm font-semibold text-link underline"
+              onClick={() => { setPreview(null); setValues((s) => ({ ...s, image: undefined, remove_image: true })) }}>Remove picture</button>
+          )}
         </div>
       )
     }
@@ -48,9 +63,10 @@ export default function ContentFormDialog({ open, title, fields, item, onSave, o
         <DialogPanel as="form" onSubmit={submit} noValidate className="flex max-h-[90vh] w-full max-w-[560px] flex-col gap-4 overflow-y-auto rounded-2xl border border-line bg-surface p-6 shadow-xl">
           <DialogTitle className="font-head text-xl font-bold">{title}</DialogTitle>
           {fields.map(field)}
+          {error && <p role="alert" className="font-semibold text-link">{error}</p>}
           <div className="flex justify-end gap-2 border-t border-line pt-4">
             <Button variant="outline" size="md" onClick={onClose}>Cancel</Button>
-            <Button type="submit" size="md">Save</Button>
+            <Button type="submit" size="md" disabled={busy}>{busy ? 'Saving...' : 'Save'}</Button>
           </div>
         </DialogPanel>
       </div>

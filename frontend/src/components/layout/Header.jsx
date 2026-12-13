@@ -15,6 +15,7 @@ import Container from "@/components/common/Container";
 import Button from "@/components/ui/Button";
 import Icon from "@/components/ui/Icon";
 import Logo from "@/components/layout/Logo";
+import { useJoinLink } from "@/hooks/useJoinLink";
 import headerBg from "@/assets/image/header-bg.webp";
 import headerBgSmall from "@/assets/image/header-bg-sm.webp";
 
@@ -24,13 +25,30 @@ const linkCls = (active) =>
     active ? "border-accent text-link" : "border-transparent",
   );
 
+// Labels for keys the translation files may not have yet.
+const FALLBACK = { events: "Events", executiveForm: "Executive application" };
+const label = (t, path, key) => t(`${path}${key}`, { defaultValue: FALLBACK[key] });
+
+/** The members menu shows the form this visitor may use (see useJoinLink): general form, executive form or none. */
+function useNavItems() {
+  const join = useJoinLink();
+  return navItems.map((item) => {
+    if (!item.children) return item;
+    const children = item.children.flatMap((c) => {
+      if (c.key !== "membershipForm") return [c];
+      return join ? [{ key: join.key, to: join.to }] : [];
+    });
+    return { ...item, children };
+  });
+}
+
 /** Desktop dropdown (Headless UI Menu: keyboard + screen-reader friendly). */
 function NavDropdown({ item, t }) {
   const { pathname } = useLocation();
   return (
     <Menu as="div" className="relative">
       <MenuButton className={linkCls(pathname.startsWith(item.to))}>
-        {t(`nav.${item.key}`)}
+        {label(t, "nav.", item.key)}
         <Icon name="chevronDown" size={16} strokeWidth={2.5} />
       </MenuButton>
       <MenuItems
@@ -43,7 +61,7 @@ function NavDropdown({ item, t }) {
               to={c.to}
               className="flex min-h-11 items-center px-5 font-semibold data-focus:bg-soft data-focus:text-link"
             >
-              {t(`nav.sub.${c.key}`)}
+              {label(t, "nav.sub.", c.key)}
             </Link>
           </MenuItem>
         ))}
@@ -54,6 +72,8 @@ function NavDropdown({ item, t }) {
 
 export default function Header() {
   const { t } = useTranslation();
+  const join = useJoinLink();
+  const items = useNavItems();
 
   return (
     <Disclosure as="div" className="contents">
@@ -132,7 +152,7 @@ export default function Header() {
               aria-label="Main"
               className="hidden flex-1 items-center justify-center gap-1 lg:flex"
             >
-              {navItems.map((item) =>
+              {items.map((item) =>
                 item.children ? (
                   <NavDropdown key={item.key} item={item} t={t} />
                 ) : (
@@ -142,13 +162,15 @@ export default function Header() {
                     end={item.end}
                     className={({ isActive }) => linkCls(isActive)}
                   >
-                    {t(`nav.${item.key}`)}
+                    {label(t, "nav.", item.key)}
                   </NavLink>
                 ),
               )}
-              <Button to="/membership/apply" size="md" className="ml-2">
-                {t("nav.join")}
-              </Button>
+              {join && (
+                <Button to={join.to} size="md" className="ml-2">
+                  {join.kind === "general" ? t("nav.join") : join.short}
+                </Button>
+              )}
             </nav>
 
             <DisclosureButton
@@ -166,7 +188,7 @@ export default function Header() {
             className="max-h-[calc(100dvh-3.5rem)] overflow-y-auto border-t border-line lg:hidden"
           >
             <Container className="flex flex-col py-2">
-              {navItems.map((item) =>
+              {items.map((item) =>
                 item.children ? (
                   <Disclosure
                     key={item.key}
@@ -174,7 +196,7 @@ export default function Header() {
                     className="border-b border-line"
                   >
                     <DisclosureButton className="group flex min-h-12 w-full items-center justify-between font-semibold">
-                      {t(`nav.${item.key}`)}
+                      {label(t, "nav.", item.key)}
                       <Icon
                         name="chevronDown"
                         size={18}
@@ -194,7 +216,7 @@ export default function Header() {
                             )
                           }
                         >
-                          {t(`nav.sub.${c.key}`)}
+                          {label(t, "nav.sub.", c.key)}
                         </NavLink>
                       ))}
                     </DisclosurePanel>
@@ -212,13 +234,15 @@ export default function Header() {
                       )
                     }
                   >
-                    {t(`nav.${item.key}`)}
+                    {label(t, "nav.", item.key)}
                   </NavLink>
                 ),
               )}
-              <Button to="/membership/apply" size="md" className="my-3">
-                {t("nav.join")}
-              </Button>
+              {join && (
+                <Button to={join.to} size="md" className="my-3">
+                  {join.kind === "general" ? t("nav.join") : join.short}
+                </Button>
+              )}
             </Container>
           </DisclosurePanel>
           </div>

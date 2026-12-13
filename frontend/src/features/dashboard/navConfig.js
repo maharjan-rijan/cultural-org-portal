@@ -1,34 +1,112 @@
+import { isPlainMember } from "@/config/permissions";
+
 // One sidebar for everybody. A section, group or item shows only when can(user, permission) is true.
 // An item with `children` is a dropdown group in the sidebar.
 export const navSections = [
   {
-    title: 'Administration',
-    permission: 'admin.access',
+    title: "Administration",
+    permission: "admin.access",
     items: [
-      { label: 'Overview', to: '/admin', icon: 'grid', permission: 'admin.access', end: true },
-      { label: 'Applications', to: '/admin/applications', icon: 'clipboard', permission: 'applications.review' },
-      { label: 'Executive applications', to: '/admin/executive-applications', icon: 'star', permission: 'executive-applications.review' },
-      { label: 'Members', to: '/admin/members', icon: 'users', permission: 'members.view' },
-      { label: 'Positions', to: '/admin/positions', icon: 'badge', permission: 'positions.review' },
-      { label: 'My branch', to: '/admin/branch', icon: 'building', permission: 'branch.update' },
       {
-        label: 'Content', icon: 'content', permission: 'content.manage',
+        label: "Overview",
+        to: "/admin",
+        icon: "grid",
+        permission: "admin.access",
+        end: true,
+      },
+      {
+        label: "About us",
+        to: "/admin/about",
+        icon: "home",
+        permission: "about.manage",
+      },
+      {
+        label: "Applications",
+        to: "/admin/applications",
+        icon: "clipboard",
+        permission: "applications.review",
+      },
+      {
+        label: "Executive applications",
+        to: "/admin/executive-applications",
+        icon: "star",
+        permission: "executive-applications.review",
+      },
+      {
+        label: "Members",
+        to: "/admin/members",
+        icon: "users",
+        permission: "members.view",
+      },
+      {
+        label: "Positions",
+        to: "/admin/positions",
+        icon: "badge",
+        permission: "positions.review",
+      },
+      {
+        label: "My branch",
+        to: "/admin/branch",
+        icon: "building",
+        permission: "branch.update",
+      },
+      {
+        label: "Content",
+        icon: "content",
+        permission: "content.manage",
         children: [
-          { label: 'Culture', to: '/admin/content/culture', icon: 'culture', permission: 'content.manage' },
-          { label: 'News', to: '/admin/content/news', icon: 'news', permission: 'content.manage' },
-          { label: 'Gallery', to: '/admin/content/gallery', icon: 'gallery', permission: 'content.manage' },
+          {
+            label: "Culture",
+            to: "/admin/content/culture",
+            icon: "culture",
+            permission: "content.manage",
+          },
+          {
+            label: "News",
+            to: "/admin/content/news",
+            icon: "news",
+            permission: "content.manage",
+          },
+          {
+            label: "Gallery",
+            to: "/admin/content/gallery",
+            icon: "gallery",
+            permission: "content.manage",
+          },
         ],
       },
-      { label: 'Users and roles', to: '/admin/users', icon: 'shield', permission: 'users.manage' },
+      {
+        label: "Users and roles",
+        to: "/admin/users",
+        icon: "shield",
+        permission: "users.manage",
+      },
     ],
   },
   {
-    title: 'My account',
-    permission: 'member.access',
+    title: "My account",
+    permission: "member.access",
     items: [
-      { label: 'My membership', to: '/member', icon: 'card', permission: 'member.access', end: true },
-      { label: 'My profile', to: '/member/profile', icon: 'user', permission: 'member.access' },
-      { label: 'Executive application', to: '/member/executive-application', icon: 'star', permission: 'executive.apply' },
+      {
+        label: "My membership",
+        to: "/member",
+        icon: "card",
+        permission: "member.access",
+        end: true,
+      },
+      {
+        label: "My profile",
+        to: "/member/profile",
+        icon: "user",
+        permission: "member.access",
+      },
+      {
+        label: "Executive application",
+        to: "/member/executive-application",
+        icon: "star",
+        permission: "executive.apply",
+        visible: isPlainMember,
+      }, // general members only
     ],
   },
-]
+];

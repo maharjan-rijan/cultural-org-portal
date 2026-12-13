@@ -4,10 +4,12 @@ import Button from '@/components/ui/Button'
 import Icon from '@/components/ui/Icon'
 import MountainBackdrop from '@/components/common/MountainBackdrop'
 import HeroSlider from '@/features/home/sections/HeroSlider'
+import { useJoinLink } from '@/hooks/useJoinLink'
 import { heroSlides } from '@/features/home/heroSlides'
 
 export default function Hero({ content }) {
   const { welcome, title, tagline, text, notice } = content
+  const join = useJoinLink()
   return (
     <section className="relative overflow-hidden bg-linear-to-b from-sky-top to-sky-bottom">
       <MountainBackdrop />
@@ -21,9 +23,11 @@ export default function Hero({ content }) {
           <p className="max-w-[540px] text-lg leading-relaxed text-muted">{text}</p>
 
           <div className="mt-1.5 flex flex-wrap gap-3">
-            <Button to="/membership/apply" icon={<Icon name="arrowRight" size={20} strokeWidth={2} />}>
-              Become a member
-            </Button>
+            {join && (
+              <Button to={join.to} icon={<Icon name="arrowRight" size={20} strokeWidth={2} />}>
+                {join.label}
+              </Button>
+            )}
             <Button to="/culture" variant="outline">Explore our culture</Button>
           </div>
 

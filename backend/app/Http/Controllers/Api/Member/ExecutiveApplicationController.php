@@ -30,6 +30,8 @@ class ExecutiveApplicationController extends Controller
     {
         $user = $request->user();
 
+        // Only a plain member applies. Office bearers and admins cannot, even though the super admin passes every gate.
+        abort_if($user->hasAnyRole(\App\Support\Permissions::STAFF_ROLES), 403, 'Only general members can apply to be an executive member.');
         abort_unless($user->member_no !== null && $user->status === 'active', 403, 'Only active members can apply to be an executive member.');
         abort_if(ExecutiveApplication::where('user_id', $user->id)->whereIn('status', ['pending', 'interview'])->exists(), 422, 'You already have an executive application being reviewed.');
 

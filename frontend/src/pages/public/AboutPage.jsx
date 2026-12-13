@@ -6,10 +6,11 @@ import VisionMission from '@/features/about/sections/VisionMission'
 import Structure from '@/features/about/sections/Structure'
 import History from '@/features/about/sections/History'
 import Values from '@/features/about/sections/Values'
-import * as data from '@/features/about/aboutData'
+import { useAbout } from '@/features/about/useAbout'
 import { siteConfig } from '@/config/site'
 
 export default function AboutPage() {
+  const data = useAbout()
   return (
     <>
       <SeoHead title={`About us | ${siteConfig.name}`} description={data.header.subtitle} />

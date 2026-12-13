@@ -1,7 +1,9 @@
 import Container from '../../../components/common/Container'
 import Button from '../../../components/ui/Button'
+import { useJoinLink } from '@/hooks/useJoinLink'
 
 export default function JoinBand({ content }) {
+  const join = useJoinLink()
   return (
     <section className="pb-[clamp(48px,7vw,80px)]">
       <Container>
@@ -11,7 +13,7 @@ export default function JoinBand({ content }) {
             <p className="text-[17px] leading-relaxed opacity-90">{content.text}</p>
           </div>
           <div className="flex flex-wrap gap-3">
-            <Button to="/membership/apply" variant="light">Apply for membership</Button>
+            {join && <Button to={join.to} variant="light">{join.kind === 'general' ? 'Apply for membership' : join.label}</Button>}
             <Button to="/branches" variant="outlineLight">Find a branch</Button>
           </div>
         </div>

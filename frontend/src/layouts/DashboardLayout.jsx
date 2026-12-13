@@ -81,7 +81,7 @@ export default function DashboardLayout() {
     .map((s) => ({
       ...s,
       items: s.items
-        .filter((i) => can(user, i.permission))
+        .filter((i) => can(user, i.permission) && (!i.visible || i.visible(user)))
         .map((i) => (i.children ? { ...i, children: i.children.filter((c) => can(user, c.permission)) } : i))
         .filter((i) => !i.children || i.children.length > 0),
     }))

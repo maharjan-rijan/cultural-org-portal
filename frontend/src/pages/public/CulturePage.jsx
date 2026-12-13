@@ -6,6 +6,7 @@ import CultureTopics from '@/features/culture/sections/CultureTopics'
 import FestivalCalendar from '@/features/culture/sections/FestivalCalendar'
 import LanguageCorner from '@/features/culture/sections/LanguageCorner'
 import HeritageSites from '@/features/culture/sections/HeritageSites'
+import CultureArticles from '@/features/culture/sections/CultureArticles'
 import { topics } from '@/features/culture/cultureData'
 
 const crumbs = [{ label: 'Home', to: '/' }, { label: 'Culture' }]
@@ -29,6 +30,7 @@ export default function CulturePage() {
       <FestivalCalendar />
       <LanguageCorner />
       <HeritageSites />
+      <CultureArticles />
 
       <Section tone="band" innerClassName="flex flex-col items-center gap-5 text-center">
         <h2 className="font-head text-[clamp(26px,3.4vw,38px)] font-bold">See our culture in pictures</h2>

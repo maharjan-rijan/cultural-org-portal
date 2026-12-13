@@ -8,11 +8,21 @@ import ShareButtons from '@/components/common/ShareButtons'
 import EmptyState from '@/components/ui/EmptyState'
 import Button from '@/components/ui/Button'
 import Icon from '@/components/ui/Icon'
-import { posts } from '@/features/news/newsData'
+import { useQuery } from '@tanstack/react-query'
+import { contentApi } from '@/api/content'
+import { toPost } from '@/features/content/toPost'
 
 export default function NewsDetailPage() {
   const { slug } = useParams()
-  const post = posts.find((p) => p.slug === slug)
+  const item = useQuery({ queryKey: ['content', 'news', slug], queryFn: () => contentApi.show('news', slug), retry: false })
+  const post = item.data ? toPost(item.data) : null
+  const more = useQuery({
+    queryKey: ['content', 'news', 'related', post?.category],
+    queryFn: () => contentApi.list('news', { category: post.category, per_page: 4 }),
+    enabled: !!post,
+  })
+
+  if (item.isPending) return <Section><p role="status" className="text-muted">Loading...</p></Section>
 
   if (!post) {
     return (
@@ -24,7 +34,7 @@ export default function NewsDetailPage() {
     )
   }
 
-  const related = posts.filter((p) => p.slug !== post.slug && p.category === post.category).slice(0, 3)
+  const related = (more.data?.data ?? []).map(toPost).filter((p) => p.slug !== post.slug).slice(0, 3)
   const crumbs = [{ label: 'Home', to: '/' }, { label: 'News', to: '/news' }, { label: post.category }]
 
   return (

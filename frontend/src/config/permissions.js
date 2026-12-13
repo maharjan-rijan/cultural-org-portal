@@ -58,8 +58,11 @@ const PERMISSIONS = {
   "executive-applications.schedule": ["secretary"],
   "executive-applications.decide": ["secretary"],
 
-  // Culture, News and Gallery pages (screens only for now, no backend yet).
-  "content.manage": ["admin", "chairperson", "vice-chairperson", "general-secretary"],
+  // Culture, News and Gallery: the central secretary and a branch secretary (super admin passes every check).
+  "content.manage": ["secretary", "branch-secretary"],
+
+  // About us page text: nobody is listed, so only the super admin passes.
+  "about.manage": [],
 
   "branch.update": ["admin", "chairperson", "branch-chairperson"],
   "posts.manage": ["admin", "general-secretary", "secretary"],
@@ -72,6 +75,12 @@ const PERMISSIONS = {
 /** Central committee and admins work across every branch; branch committees only see their own. */
 export const seesAllBranches = (user) =>
   (user?.roles ?? []).some((r) => SYSTEM_ROLES.includes(r) || CENTRAL_ROLES.includes(r));
+
+/** A general member who holds no office. Only this person sees the executive application and the member form links. */
+export const isPlainMember = (user) => {
+  const roles = user?.roles ?? [];
+  return roles.includes("member") && !roles.some((r) => STAFF_ROLES.includes(r));
+};
 
 /** can(user, 'positions.manage'). Super admin passes every check. */
 export function can(user, permission) {
