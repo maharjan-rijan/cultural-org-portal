@@ -34,7 +34,9 @@ import ApplicationsPage from "@/pages/admin/ApplicationsPage";
 import MembersAdminPage from "@/pages/admin/MembersAdminPage";
 import PositionsPage from "@/pages/admin/PositionsPage";
 import MyBranchPage from "@/pages/admin/MyBranchPage";
-import ContentPage from "@/pages/admin/ContentPage";
+import ContentManagerPage from "@/pages/admin/ContentManagerPage";
+import ExecutiveApplicationsPage from "@/pages/admin/ExecutiveApplicationsPage";
+import ExecutiveApplicationPage from "@/pages/member/ExecutiveApplicationPage";
 import UsersRolesPage from "@/pages/admin/UsersRolesPage";
 import MemberOverviewPage from "@/pages/member/MemberOverviewPage";
 import MemberProfilePage from "@/pages/member/MemberProfilePage";
@@ -101,6 +103,7 @@ export const router = createBrowserRouter([
           // My account (everyone signed in)
           { path: "/member", element: <MemberOverviewPage /> },
           { path: "/member/profile", element: <MemberProfilePage /> },
+          guarded("executive.apply", "/member/executive-application", <ExecutiveApplicationPage />),
 
           // Administration (staff). Each page also needs its own permission.
           guarded("admin.access", "/admin", <AdminOverviewPage />),
@@ -112,7 +115,16 @@ export const router = createBrowserRouter([
           guarded("members.view", "/admin/members", <MembersAdminPage />),
           guarded("positions.review", "/admin/positions", <PositionsPage />),
           guarded("branch.update", "/admin/branch", <MyBranchPage />),
-          guarded("posts.manage", "/admin/content", <ContentPage />),
+          guarded(
+            "executive-applications.review",
+            "/admin/executive-applications",
+            <ExecutiveApplicationsPage />,
+          ),
+          // Culture, News, Gallery (Add / Edit / Delete screens, no backend yet)
+          { path: "/admin/content", element: <Navigate to="/admin/content/culture" replace /> },
+          guarded("content.manage", "/admin/content/culture", <ContentManagerPage key="culture" type="culture" />),
+          guarded("content.manage", "/admin/content/news", <ContentManagerPage key="news" type="news" />),
+          guarded("content.manage", "/admin/content/gallery", <ContentManagerPage key="gallery" type="gallery" />),
           guarded("users.manage", "/admin/users", <UsersRolesPage />),
         ],
       },

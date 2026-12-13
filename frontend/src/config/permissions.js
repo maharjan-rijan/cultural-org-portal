@@ -39,39 +39,27 @@ const PERMISSIONS = {
 
   // General membership applications: the membership officer of the chosen branch schedules the interview
   // and approves / rejects (so may the branch chairperson). Others only review.
-  "applications.review": [
-    "admin",
-    "chairperson",
-    "general-secretary",
-    "branch-chairperson",
-    "branch-secretary",
-    "membership-officer",
-  ],
-  "applications.schedule": [
-    "branch-chairperson",
-    "branch-secretary",
-    "membership-officer",
-  ],
+  "applications.review": ["admin", "chairperson", "general-secretary", "branch-chairperson", "branch-secretary", "membership-officer"],
+  "applications.schedule": ["branch-chairperson", "branch-secretary", "membership-officer"],
   "applications.decide": ["branch-chairperson", "membership-officer"],
 
   // Members list: central committee sees everyone, a branch committee only their branch.
   "members.view": ["admin", ...CENTRAL_ROLES, ...BRANCH_ROLES],
-  "members.manage": [
-    "admin",
-    "chairperson",
-    "general-secretary",
-    "branch-chairperson",
-  ],
+  "members.manage": ["admin", "chairperson", "general-secretary", "branch-chairperson"],
 
   // Organizers, office managers, advisors, executive members: the branch chairperson nominates, the central committee decides.
-  "positions.review": [
-    "admin",
-    "chairperson",
-    "general-secretary",
-    "branch-chairperson",
-  ],
+  "positions.review": ["admin", "chairperson", "general-secretary", "branch-chairperson"],
   "positions.nominate": ["branch-chairperson"],
   "positions.manage": ["admin", "chairperson", "general-secretary"],
+
+  // Executive member application: a member applies, the secretary of the central committee interviews and decides.
+  "executive.apply": ["member"],
+  "executive-applications.review": ["admin", "chairperson", "vice-chairperson", "general-secretary", "secretary"],
+  "executive-applications.schedule": ["secretary"],
+  "executive-applications.decide": ["secretary"],
+
+  // Culture, News and Gallery pages (screens only for now, no backend yet).
+  "content.manage": ["admin", "chairperson", "vice-chairperson", "general-secretary"],
 
   "branch.update": ["admin", "chairperson", "branch-chairperson"],
   "posts.manage": ["admin", "general-secretary", "secretary"],
@@ -83,9 +71,7 @@ const PERMISSIONS = {
 
 /** Central committee and admins work across every branch; branch committees only see their own. */
 export const seesAllBranches = (user) =>
-  (user?.roles ?? []).some(
-    (r) => SYSTEM_ROLES.includes(r) || CENTRAL_ROLES.includes(r),
-  );
+  (user?.roles ?? []).some((r) => SYSTEM_ROLES.includes(r) || CENTRAL_ROLES.includes(r));
 
 /** can(user, 'positions.manage'). Super admin passes every check. */
 export function can(user, permission) {

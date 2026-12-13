@@ -1,14 +1,16 @@
 // Field definitions for the three official forms. Office-use boxes in the paper forms
 // become review screens (Phase 5), so they are not part of the applicant form.
-import { branchChoices, provinceChoices } from '@/features/membership/membershipData'
 
 const f = (name, label, o = {}) => ({ name, label, type: 'text', ...o })
 const R = { required: true }
 const pick = (name, label, values, o) =>
   f(name, label, { type: 'select', options: [{ value: '', label: 'Select' }, ...values.map((v) => (typeof v === 'string' ? { value: v, label: v } : v))], ...o })
 
-const level = f('level', 'तह / Level', { type: 'select', options: provinceChoices.slice(1), ...R })
-const branch = f('branch', 'शाखा / Branch', { type: 'select', options: branchChoices, ...R })
+// Branch picker. DynamicForm fills these three from the server: district -> branches in that district -> local levels of that district.
+const branchDistrict = f('branch_district', 'जिल्ला / District', { type: 'select', options: [], branchStep: 'district', ...R })
+const branch = f('branch', 'शाखा / Branch', { type: 'select', options: [], branchStep: 'branch', ...R })
+const level = f('level', 'तह / Level (municipality)', { type: 'select', options: [], branchStep: 'level', ...R })
+const committeeLevel = pick('committee_level', 'समिति तह / Committee level', ['Central', 'Provincial', 'District', 'Local'], R)
 const photo = f('photo', 'फोटो / Passport-size photo', { type: 'file', accept: 'image/jpeg,image/png,image/webp', wide: true, hint: 'Recent photo, JPG/PNG/WebP, up to 5 MB.', ...R })
 const genders = [{ value: 'male', label: 'Male / पुरुष' }, { value: 'female', label: 'Female / महिला' }, { value: 'other', label: 'Other / अन्य' }]
 const names = [f('name_np', 'पूरा नाम (नेपाली) / Full name (Nepali)', R), f('name_en', 'Full name (English)', R)]
@@ -18,11 +20,13 @@ const idNo = (label = 'नागरिकता/परिचयपत्र न�
 const nationality = f('nationality', 'राष्ट्रियता / Nationality', R)
 const mobile = f('mobile', 'मोबाइल नं. / Mobile', { type: 'tel', ...R })
 const email = f('email', 'इमेल / Email', { type: 'email', ...R })
+// Address: each level lists only what belongs to the one above (see GeoSelect). Overseas turns the lower levels into text boxes.
+const geo = (name, label) => f(name, label, { type: 'select', options: [], geo: name, ...R })
 const place = [
-  pick('province', 'प्रदेश / Province', provinceChoices.slice(1), R),
-  f('district', 'जिल्ला / District', R),
-  f('municipality', 'पालिका / Municipality', R),
-  f('ward', 'वडा नं. / Ward no.', { type: 'number', ...R }),
+  geo('province', 'प्रदेश / Province'),
+  geo('district', 'जिल्ला / District'),
+  geo('municipality', 'पालिका / Municipality'),
+  geo('ward', 'वडा नं. / Ward no.'),
 ]
 const declaration = (np, en, extra = []) => ({
   title: 'घोषणा / Declaration',
@@ -34,7 +38,7 @@ export const forms = {
   general: {
     title: 'General member application', native: 'साधारण सदस्यता आवेदन फाराम', prefix: 'GM', login: false,
     sections: [
-      { title: 'शाखा छनोट / Select branch', fields: [branch, level] },
+      { title: 'शाखा छनोट / Select branch', fields: [branchDistrict, branch, level] },
       { title: 'व्यक्तिगत विवरण / Personal details', fields: [photo, ...names, dob, gender,
         f('parent', 'बुबा/आमाको नाम / Father’s or mother’s name', R), f('spouse', 'पति/पत्नीको नाम / Spouse name'),
         pick('marital', 'वैवाहिक स्थिति / Marital status', ['Single', 'Married', 'Other']), idNo(), nationality] },
@@ -50,11 +54,11 @@ export const forms = {
   executive: {
     title: 'Executive member application / nomination', native: 'कार्यकारी सदस्य आवेदन / मनोनयन फाराम', prefix: 'EX', login: true,
     sections: [
-      { title: 'शाखा छनोट / Select branch', fields: [branch] },
+      { title: 'शाखा छनोट / Select branch', fields: [branchDistrict, branch] },
       { title: 'व्यक्तिगत विवरण / Personal details', fields: [photo, ...names, dob, gender, f('parent', 'बुबा/आमाको नाम / Parent name', R), nationality, idNo(), mobile, email, f('address_curr', 'हालको ठेगाना / Current address', R), ...place] },
       { title: 'पद तथा संगठनात्मक विवरण / Position / Organization', fields: [
         pick('position', 'प्रस्तावित पद / Proposed position', ['Chairperson', 'Vice-Chairperson', 'General Secretary', 'Secretary', 'Joint Secretary', 'Treasurer', 'Coordinator', 'Executive Member', 'Member'], R),
-        level,
+        committeeLevel,
         pick('department', 'सम्बन्धित विभाग/समिति / Department', ['Nepal Bhasa and Literature', 'Nepal Lipi and Ranjana Lipi', 'Newar Culture and Traditions', 'Arts, Music, Dance and Theatre', 'Heritage, History and Archaeology', 'Research, Publications and Archives', 'Education, Training, Youth and Students', 'Organization Expansion, Publicity and IT']),
         f('unit', 'शाखा/इकाइ / Branch or unit', R), f('member_no', 'हालको सदस्यता नं. / Current member no.', R), f('member_since', 'सदस्यता सुरु मिति / Member since', { type: 'date', ...R })] },
       { title: 'अनुभव र योगदान / Experience & contribution', fields: [f('education', 'शैक्षिक योग्यता / Education', R), f('profession', 'पेशा/व्यवसाय / Profession'),

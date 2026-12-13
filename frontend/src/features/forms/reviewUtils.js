@@ -5,27 +5,33 @@ export const stepLabel = (section) => section.title.split('/').pop().trim()
 export function displayValue(field, value) {
   if (field.type === 'file') return value?.[0]?.name ?? '—'
   if (field.type === 'checkbox') return value ? 'Yes' : 'No'
-  if (field.type === 'select') return field.options.find((o) => o.value === value)?.label ?? '—'
+  // geo fields and the level step have no fixed list: the stored value is the name itself
+  if (field.type === 'select' && field.options?.length) return field.options.find((o) => o.value === value)?.label ?? (value || '—')
   return value || '—'
 }
 
 const esc = (s) => String(s).replace(/[&<>"]/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' })[c])
 
-/** Opens a clean print view of the filled form (independent of the site layout). */
-export function printForm(form, values) {
-  const photo = values.photo?.[0]
-  const body = form.sections.map((s) => `<h2>${esc(s.title)}</h2><table>${fieldsOf(s).filter((f) => f.name !== 'photo').map((f) =>
-    `<tr><th>${esc(f.label)}</th><td>${esc(displayValue(f, values[f.name]))}</td></tr>`).join('')}</table>`).join('')
+/**
+ * Opens the application sheet in its own window and starts the print dialog (choose "Save as PDF" to download it).
+ * node = the rendered ApplicationSheet element.
+ */
+export function printSheet(node, title) {
+  if (!node) return false
   const w = window.open('', '_blank')
   if (!w) return false
-  w.document.write(`<!doctype html><meta charset="utf-8"><title>${esc(form.title)}</title><style>
-    body{font:14px/1.5 system-ui,sans-serif;margin:24px;color:#111}h1,h3{margin:0;text-align:center}h2{font-size:16px;border-bottom:1px solid #999;margin:18px 0 6px}
-    table{width:100%;border-collapse:collapse}th,td{border:1px solid #ccc;padding:5px 8px;text-align:left;vertical-align:top}th{width:40%;background:#f4f4f4;font-weight:600}
-    img{float:right;width:110px;height:140px;object-fit:cover;border:1px solid #999;margin:0 0 8px 12px}.sign{margin-top:40px;display:flex;justify-content:space-between}</style>
-    ${photo ? `<img src="${URL.createObjectURL(photo)}" alt="Photo">` : ''}
-    <h1>राष्ट्रिय नेवा: भाषा, लिपि तथा सांस्कृतिक संरक्षण संस्था</h1><h3>${esc(form.native)} / ${esc(form.title)}</h3>${body}
-    <div class="sign"><span>Applicant signature: ________________</span><span>Branch office seal: ________________</span></div>`)
+  w.document.write(`<!doctype html><html lang="ne"><head><meta charset="utf-8"><title>${esc(title)}</title>
+    <style>html,body{margin:0;background:#fff}@page{size:A4;margin:0}</style></head><body>${node.outerHTML}</body></html>`)
   w.document.close()
-  w.onload = () => w.print()
+  const done = () => { w.focus(); w.print() }
+  const waits = [...w.document.images].map((img) => (img.complete ? null : new Promise((r) => { img.onload = img.onerror = r })))
+  Promise.all(waits).then(done)
   return true
+}
+
+/** The values of a stored application, in the field names of the form, so the same sheet can be printed again later. */
+export function valuesFromApplication(a, kind) {
+  const base = { name_en: a.name, email: a.email, mobile: a.phone, ...(a.form_data ?? {}) }
+  if (kind === 'executive') return { ...base, position: a.position, committee_level: a.committee_level, department: a.department }
+  return { ...base, dob: a.date_of_birth, province: a.province, address_curr: a.address, reason: a.motivation }
 }

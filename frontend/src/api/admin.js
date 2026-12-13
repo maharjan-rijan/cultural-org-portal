@@ -21,6 +21,11 @@ export const adminApi = {
   decidePositionRequest: (id, payload) => api.post(`/admin/position-requests/${id}/decision`, payload).then((r) => r.data),
   memberOptions: (q) => get('/admin/member-options', { q }).then((r) => r.data),
 
+  // Executive member applications: the secretary of the central committee decides.
+  executiveApplications: (params) => get('/admin/executive-applications', params),                // -> { data, meta }
+  scheduleExecutiveInterview: (id, payload) => api.post(`/admin/executive-applications/${id}/interview`, payload).then((r) => r.data),
+  decideExecutiveApplication: (id, payload) => api.post(`/admin/executive-applications/${id}/decision`, payload).then((r) => r.data),
+
   branches: () => get('/admin/branches').then((r) => r.data),
   updateBranch: (id, payload) => api.put(`/admin/branches/${id}`, payload).then((r) => r.data),
 }

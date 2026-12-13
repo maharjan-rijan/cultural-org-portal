@@ -31,7 +31,7 @@ class ApplicationResource extends JsonResource
             'decided_at'      => $this->decided_at?->toIso8601String(),
             'decided_by'      => $this->decider?->name,
             'decision_reason' => $this->decision_reason,
-            'photo_url'       => $this->photo_path ? url('storage/' . $this->photo_path) : null,
+            'photo_url'       => $this->avatar_path ? url('storage/' . $this->avatar_path) : null,
             'form_data'       => $this->form_data ?? [],
             'interview_at'    => $this->interview_at?->toIso8601String(),
             'interview_venue' => $this->interview_venue,

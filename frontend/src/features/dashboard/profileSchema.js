@@ -10,7 +10,7 @@ export const profileSchema = z.object({
   province: z.string().optional(),
   district: z.string().trim().max(60).optional(),
   municipality: z.string().trim().max(80).optional(),
-  ward_no: z.string().optional().refine((v) => !v || (Number(v) >= 1 && Number(v) <= 35), 'Ward must be between 1 and 35'),
+  ward_no: z.string().optional().refine((v) => !v || !/^\d+$/.test(v) || (Number(v) >= 1 && Number(v) <= 35), 'Ward must be between 1 and 35'),
   address: z.string().trim().max(255).optional(),
 })
 

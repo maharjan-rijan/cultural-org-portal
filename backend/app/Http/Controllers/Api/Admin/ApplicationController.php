@@ -15,6 +15,7 @@ use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Gate;
 use Illuminate\Support\Facades\Notification;
 use Illuminate\Support\Facades\Password;
+use Illuminate\Support\Facades\Storage;
 use Illuminate\Support\Str;
 
 class ApplicationController extends Controller
@@ -31,7 +32,7 @@ class ApplicationController extends Controller
             $query->where('branch_id', (int) $request->query('branch_id'));
         }
         if ($q = trim((string) $request->query('q'))) {
-            $query->where(fn($w) => $w->where('name', 'like', "%{$q}%")->orWhere('email', 'like', "%{$q}%")->orWhere('reference', 'like', "%{$q}%"));
+            $query->where(fn ($w) => $w->where('name', 'like', "%{$q}%")->orWhere('email', 'like', "%{$q}%")->orWhere('reference', 'like', "%{$q}%"));
         }
 
         return ApplicationResource::collection($query->orderByRaw("case status when 'pending' then 0 when 'interview' then 1 else 2 end")->latest()->paginate(15));
@@ -120,13 +121,11 @@ class ApplicationController extends Controller
     private function createOrLinkMember(MembershipApplication $app): User
     {
         $user = User::where('email', $app->email)->first();
-        $phoneFree = ! User::where('phone', $app->phone)->when($user, fn($q) => $q->where('id', '!=', $user->id))->exists();
+        $phoneFree = ! User::where('phone', $app->phone)->when($user, fn ($q) => $q->where('id', '!=', $user->id))->exists();
 
         if (! $user) {
             $user = new User([
-                'name' => $app->name,
-                'email' => $app->email,
-                'password' => Str::random(40),
+                'name' => $app->name, 'email' => $app->email, 'password' => Str::random(40),
             ]);
             $user->phone = $phoneFree ? $app->phone : null;
             $user->save();
@@ -143,7 +142,7 @@ class ApplicationController extends Controller
         }
         $user->forceFill([
             'branch_id' => $app->branch_id,
-            'member_no' => $user->member_no ?? 'GM-' . str_pad((string) $user->id, 4, '0', STR_PAD_LEFT),
+            'member_no' => $user->member_no ?? 'GM-'.str_pad((string) $user->id, 4, '0', STR_PAD_LEFT),
             'status'    => 'active',
         ]);
 
@@ -153,6 +152,14 @@ class ApplicationController extends Controller
             $user->membership_expires_at = today()->addYear();
         }
         $user->save();
+
+        // The photo sent with the application becomes the profile photo (unless the person already has one).
+        if (! $user->avatar_path && $app->photo_path && Storage::disk('public')->exists($app->photo_path)) {
+            $copy = 'avatars/'.Str::random(40).'.'.pathinfo($app->photo_path, PATHINFO_EXTENSION);
+            if (Storage::disk('public')->copy($app->photo_path, $copy)) {
+                $user->forceFill(['avatar_path' => $copy])->save();
+            }
+        }
 
         if ($user->roles()->count() === 0) {
             $user->assignRole('member');

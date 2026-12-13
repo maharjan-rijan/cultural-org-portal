@@ -1,5 +1,5 @@
 import { useState } from 'react'
-import { Controller, useForm } from 'react-hook-form'
+import { Controller, useForm, useWatch } from 'react-hook-form'
 import { zodResolver } from '@hookform/resolvers/zod'
 import { useMutation } from '@tanstack/react-query'
 import { profileApi } from '@/api/profile'
@@ -9,7 +9,7 @@ import TextField from '@/components/form/TextField'
 import SelectField from '@/components/form/SelectField'
 import FormAlert from '@/components/form/FormAlert'
 import Button from '@/components/ui/Button'
-import { provinceChoices } from '@/features/membership/membershipData'
+import GeoSelect, { clearBelow } from '@/components/form/GeoSelect'
 import { genderOptions, profileSchema } from '@/features/dashboard/profileSchema'
 
 export default function ProfileForm() {
@@ -17,7 +17,7 @@ export default function ProfileForm() {
   const [saved, setSaved] = useState(false)
   const a = user?.address ?? {}
 
-  const { register, control, handleSubmit, setError, formState: { errors } } = useForm({
+  const { register, control, handleSubmit, setError, setValue, formState: { errors } } = useForm({
     resolver: zodResolver(profileSchema),
     defaultValues: {
       name: user?.name ?? '', phone: user?.phone ?? '', gender: user?.gender ?? '', date_of_birth: user?.date_of_birth ?? '',
@@ -31,6 +31,16 @@ export default function ProfileForm() {
     onSuccess: (data) => { updateUser(data.user); setSaved(true) },
     onError: (err) => applyServerErrors(err, setError),
   })
+
+  const [province, district, municipality] = useWatch({ control, name: ['province', 'district', 'municipality'] })
+  const NAMES = { province: 'province', district: 'district', municipality: 'municipality', ward: 'ward_no' }
+  const geo = (level, label) => (
+    <Controller control={control} name={NAMES[level]} render={({ field }) => (
+      <GeoSelect level={level} label={label} value={field.value ?? ''} error={errors[NAMES[level]]?.message}
+        province={province} district={district} municipality={municipality}
+        onChange={(v) => { field.onChange(v); clearBelow(level, setValue, NAMES) }} />
+    )} />
+  )
 
   const select = (name, label, options) => (
     <Controller control={control} name={name}
@@ -58,10 +68,10 @@ export default function ProfileForm() {
       </div>
 
       <div className="grid gap-5 sm:grid-cols-2">
-        {select('province', 'Province', provinceChoices)}
-        <TextField label="District" error={errors.district?.message} {...register('district')} />
-        <TextField label="Municipality / rural municipality" error={errors.municipality?.message} {...register('municipality')} />
-        <TextField label="Ward no." type="number" inputMode="numeric" min="1" max="35" error={errors.ward_no?.message} {...register('ward_no')} />
+        {geo('province', 'Province')}
+        {geo('district', 'District')}
+        {geo('municipality', 'Municipality / rural municipality')}
+        {geo('ward', 'Ward no.')}
       </div>
       <TextField label="Street / tole" autoComplete="street-address" error={errors.address?.message} {...register('address')} />
 

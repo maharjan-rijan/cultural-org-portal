@@ -2,6 +2,7 @@ import { Dialog, DialogBackdrop, DialogPanel, DialogTitle } from '@headlessui/re
 import { forms } from '@/features/forms/formsConfig'
 import StatusBadge from '@/components/dashboard/StatusBadge'
 import Button from '@/components/ui/Button'
+import DownloadFormButton from '@/features/forms/DownloadFormButton'
 
 const dt = (iso) => (iso ? new Date(iso).toLocaleString('en-GB', { dateStyle: 'medium', timeStyle: 'short' }) : null)
 // Already shown in the top block, so they are left out of "All answers".
@@ -87,6 +88,7 @@ export default function ApplicationDetailDialog({ open, application: a, onClose,
           ))}
 
           <div className="flex flex-wrap justify-end gap-2 border-t border-line pt-4">
+            <DownloadFormButton application={a} kind="general" />
             {children}
             <Button variant="outline" size="md" onClick={onClose}>Close</Button>
           </div>

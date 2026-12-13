@@ -2,8 +2,6 @@
 
 namespace App\Http\Resources;
 
-use App\Models\MemberPosition;
-use App\Models\MembershipApplication;
 use App\Support\Permissions;
 use Illuminate\Http\Request;
 use Illuminate\Http\Resources\Json\JsonResource;
@@ -20,7 +18,8 @@ class UserResource extends JsonResource
             'name'               => $this->name,
             'email'              => $this->email,
             'phone'              => $this->phone,
-            'avatar_url'         => $this->avatar_path ? url('storage/' . $this->avatar_path) : null,
+            'photo_url'          => ($p = $this->savedPhotoPath()) ? url('storage/'.$p) : null, // profile photo, else the application photo
+            'avatar_url'         => $this->avatar_path ? url('storage/'.$this->avatar_path) : null,
             'gender'             => $this->gender,
             'date_of_birth'      => $this->date_of_birth?->toDateString(),
             'occupation'         => $this->occupation,
@@ -40,9 +39,9 @@ class UserResource extends JsonResource
             'membership_expires_at' => $this->membership_expires_at?->toDateString(),
             'membership'         => $this->membership_expires_at === null ? null : ($this->membershipIsValid() ? 'valid' : 'expired'),
             // Latest application made with this e-mail: pending | approved | rejected | null (used by the "fill the form" pop-up)
-            'application_status' => $this->member_no ? null : MembershipApplication::where('email', $this->email)->latest('id')->value('status'),
+            'application_status' => $this->member_no ? null : \App\Models\MembershipApplication::where('email', $this->email)->latest('id')->value('status'),
             'positions'          => $this->positions()->whereNull('ended_at')->pluck('position')
-                ->map(fn($p) => ['position' => $p, 'label' => MemberPosition::POSITIONS[$p] ?? $p])->values(),
+                ->map(fn ($p) => ['position' => $p, 'label' => \App\Models\MemberPosition::POSITIONS[$p] ?? $p])->values(),
             'roles'              => $roles,                          // the React app reads this
             'permissions'        => Permissions::forRoles($roles),
             'email_verified'     => $this->hasVerifiedEmail(),

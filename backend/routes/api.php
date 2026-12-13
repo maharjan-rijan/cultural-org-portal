@@ -6,11 +6,13 @@ use App\Http\Controllers\Api\Admin\AdminMemberController;
 use App\Http\Controllers\Api\Admin\AdminUserController;
 use App\Http\Controllers\Api\Admin\ApplicationController;
 use App\Http\Controllers\Api\Admin\DashboardController;
+use App\Http\Controllers\Api\Admin\AdminExecutiveApplicationController;
 use App\Http\Controllers\Api\Admin\PositionController;
 use App\Http\Controllers\Api\Admin\PositionRequestController;
 use App\Http\Controllers\Api\Auth\AuthController;
 use App\Http\Controllers\Api\Auth\EmailVerificationController;
 use App\Http\Controllers\Api\Auth\PasswordResetController;
+use App\Http\Controllers\Api\Member\ExecutiveApplicationController;
 use App\Http\Controllers\Api\Member\ProfileController;
 use App\Http\Controllers\Api\Site\BranchController;
 use App\Http\Controllers\Api\Site\CommitteeController;
@@ -69,6 +71,10 @@ Route::prefix('v1')->group(function () {
             Route::put('password', [ProfileController::class, 'updatePassword'])->name('password');  // { current_password, password, password_confirmation }
             Route::post('avatar', [ProfileController::class, 'updateAvatar'])->middleware('throttle:10,1')->name('avatar'); // multipart: avatar
             Route::delete('avatar', [ProfileController::class, 'deleteAvatar'])->name('avatar.destroy');
+
+            // A plain member applies to be an executive member; the secretary of the central committee decides.
+            Route::get('executive-application', [ExecutiveApplicationController::class, 'show'])->name('executive.show');
+            Route::post('executive-application', [ExecutiveApplicationController::class, 'store'])->middleware(['can:executive.apply', 'throttle:5,10'])->name('executive.store'); // multipart
         });
 
 
@@ -87,6 +93,14 @@ Route::prefix('v1')->group(function () {
             });
             Route::post('applications/{application}/interview', [ApplicationController::class, 'interview'])->middleware('can:applications.schedule')->name('applications.interview'); // { interview_at, venue, note? }
             Route::post('applications/{application}/decision', [ApplicationController::class, 'decide'])->middleware('can:applications.decide')->name('applications.decide');     // { decision, reason? }
+
+            /* ------------------------------------ Executive member applications
+             | Secretary: interview, approve, reject. Admin, chairperson, vice-chairperson, general secretary: review only. */
+            Route::middleware('can:executive-applications.review')->group(function () {
+                Route::get('executive-applications', [AdminExecutiveApplicationController::class, 'index'])->name('executive-applications.index');
+            });
+            Route::post('executive-applications/{application}/interview', [AdminExecutiveApplicationController::class, 'interview'])->middleware('can:executive-applications.schedule')->name('executive-applications.interview');
+            Route::post('executive-applications/{application}/decision', [AdminExecutiveApplicationController::class, 'decide'])->middleware('can:executive-applications.decide')->name('executive-applications.decide');
 
             /* ------------------------------------ Members list (scoped by branch) */
             Route::middleware('can:members.view')->group(function () {
