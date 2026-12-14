@@ -17,6 +17,7 @@ export const adminContentApi = {
     form.append('_method', 'PUT')                                               // multipart can only be sent with POST
     return api.post(`/admin/content/${type}/${id}`, form).then((r) => r.data)
   },
+  setStatus: (type, id, status) => api.patch(`/admin/content/${type}/${id}/status`, { status }).then((r) => r.data),   // publishers only
   remove: (type, id) => api.delete(`/admin/content/${type}/${id}`).then((r) => r.data),
   saveAbout: (key, content) => api.put(`/admin/about/${key}`, { content }).then((r) => r.data),   // super admin
 }

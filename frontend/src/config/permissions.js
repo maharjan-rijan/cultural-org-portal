@@ -1,5 +1,7 @@
 // Role -> permission map used by the UI. Mirrors app/Support/Permissions.php in Laravel.
 // The API enforces the same rules; hiding a button here is only a convenience, never the security.
+import { CONTENT_ROLES, MATRIX_ASSIGN, MATRIX_OVERRIDES, MATRIX_PERMISSIONS, MATRIX_PROFILES, ROLE_LETTERS } from "@/config/rbac";
+
 export const SYSTEM_ROLES = ["super-admin", "admin"];
 export const CENTRAL_ROLES = [
   "chairperson",
@@ -58,8 +60,8 @@ const PERMISSIONS = {
   "executive-applications.schedule": ["secretary"],
   "executive-applications.decide": ["secretary"],
 
-  // Culture, News and Gallery: the central secretary and a branch secretary (super admin passes every check).
-  "content.manage": ["secretary", "branch-secretary"],
+  // Culture, News and Gallery screens: anyone who may create, update, delete or publish there (RBAC matrix).
+  "content.manage": CONTENT_ROLES,
 
   // About us page text: nobody is listed, so only the super admin passes.
   "about.manage": [],
@@ -70,6 +72,9 @@ const PERMISSIONS = {
   "organization.manage": ["admin", "chairperson", "general-secretary"],
   "users.manage": ["admin"],
   "settings.manage": ["admin"],
+
+  // The RBAC matrix: "<module>.<create|read|update|delete|publish>" (generated in config/rbac.js).
+  ...MATRIX_PERMISSIONS,
 };
 
 /** Central committee and admins work across every branch; branch committees only see their own. */
@@ -91,3 +96,22 @@ export function can(user, permission) {
 
 export const roleLabel = (user) =>
   (user?.roles ?? []).map((r) => ROLE_LABELS[r] ?? r).join(", ") || "Member";
+
+/**
+ * How far a role's reading of a module reaches, from the matrix:
+ *   "all" every record, "branch" the own branch only, "self" only their own, "none".
+ * Used by the finance screens, which are frontend-only for now.
+ */
+export function scopeOf(user, module) {
+  const roles = user?.roles ?? [];
+  if (roles.includes("super-admin")) return "all";
+  // A role reads beyond its own records only through a profile of its own (not the base Member profile).
+  const reads = (r) => {
+    const own = MATRIX_OVERRIDES[r]?.[module] ?? (MATRIX_ASSIGN[r] ?? []).map((p) => MATRIX_PROFILES[p][module] ?? "").join("");
+    return own.includes("R");
+  };
+  const wide = roles.filter(reads);
+  if (wide.some((r) => !BRANCH_ROLES.includes(r))) return "all";
+  if (wide.length) return "branch";
+  return roles.some((r) => (ROLE_LETTERS[r]?.[module] ?? "").includes("R")) ? "self" : "none";
+}

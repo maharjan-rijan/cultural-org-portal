@@ -6,7 +6,13 @@ use App\Models\Branch;
 use App\Models\User;
 use Illuminate\Database\Seeder;
 
-/** Demo accounts for development. All use the password  Password@123 . Never run in production. */
+/**
+ * Demo accounts for development, one per charter role (see App\Support\Rbac for what each may do).
+ * All use the password  Password@123 . Never run in production.
+ *
+ * Office roles (everything except member) are asked for an emailed 6-digit code after the password.
+ * With MAIL_MAILER=log the code is written to storage/logs/laravel.log.
+ */
 class DemoUserSeeder extends Seeder
 {
     public function run(): void
@@ -32,7 +38,9 @@ class DemoUserSeeder extends Seeder
             ['branch-chairperson', 'Demo Branch Chairperson (Kathmandu)', 'branch@example.org',  '9800000008', $kathmandu, null],
             ['branch-chairperson', 'Demo Branch Chairperson (Pokhara)',   'branch2@example.org', '9800000012', $pokhara,   null],
             ['branch-secretary',   'Demo Branch Secretary (Kathmandu)',   'branchsecretary@example.org', '9800000016', $kathmandu, null],
+            ['branch-secretary',   'Demo Branch Secretary (Pokhara)',     'branchsecretary2@example.org', '9800000018', $pokhara, null],
             ['branch-treasurer',   'Demo Branch Treasurer (Kathmandu)',   'branchtreasurer@example.org', '9800000017', $kathmandu, null],
+            ['branch-treasurer',   'Demo Branch Treasurer (Pokhara)',     'branchtreasurer2@example.org', '9800000019', $pokhara, null],
             ['membership-officer', 'Demo Membership Officer (Kathmandu)', 'membership@example.org',  '9800000006', $kathmandu, null],
             ['membership-officer', 'Demo Membership Officer (Pokhara)',   'membership2@example.org', '9800000013', $pokhara,   null],
 
@@ -53,12 +61,8 @@ class DemoUserSeeder extends Seeder
         // Ordinary members spread over the branches.
         $branchIds = Branch::pluck('id')->all();
         User::factory()->count(20)->create()->each(function (User $u, int $i) use ($branchIds) {
-            $u->forceFill([
-                'branch_id' => $branchIds[$i % count($branchIds)],
-                'member_no' => 'GM-' . str_pad((string) $u->id, 4, '0', STR_PAD_LEFT),
-                'member_since' => today()->subMonths(2),
-                'membership_expires_at' => today()->subMonths(2)->addYear()
-            ])->save();
+            $u->forceFill(['branch_id' => $branchIds[$i % count($branchIds)], 'member_no' => 'GM-'.str_pad((string) $u->id, 4, '0', STR_PAD_LEFT),
+                'member_since' => today()->subMonths(2), 'membership_expires_at' => today()->subMonths(2)->addYear()])->save();
             $u->assignRole('member');
         });
 

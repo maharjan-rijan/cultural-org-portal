@@ -68,19 +68,22 @@ final class Permissions
             'executive-applications.schedule'  => ['secretary'],
             'executive-applications.decide'    => ['secretary'],
 
-            // Culture, News and Gallery: the central secretary (everything) and a branch secretary (own branch only).
-            // Super admin passes every check through Gate::before.
-            'content.manage'       => ['secretary', 'branch-secretary'],
+            // Culture, News and Gallery screens: anyone who may create, update, delete or publish in those modules
+            // (see Rbac). What each role may do inside is checked per action with news.create, news.publish and so on.
+            'content.manage'       => Rbac::contentRoles(),
 
             // About us page text. Nobody is listed on purpose: only the super admin passes.
             'about.manage'         => [],
 
             'branch.update'        => ['admin', 'chairperson', 'branch-chairperson'],                         // branch chairperson: own branch only
             'posts.manage'         => ['admin', 'general-secretary', 'secretary'],
-            'events.manage'        => ['admin', 'general-secretary', 'secretary'],
+            'events.manage'        => ['admin', 'general-secretary', 'secretary'],   // old name; the matrix names are events.create / events.publish ...
             'organization.manage'  => ['admin', 'chairperson', 'general-secretary'],
             'users.manage'         => ['admin'],
             'settings.manage'      => ['admin'],
+
+            // The RBAC matrix: "<module>.<create|read|update|delete|publish>"
+            ...Rbac::map(),
         ];
     }
 

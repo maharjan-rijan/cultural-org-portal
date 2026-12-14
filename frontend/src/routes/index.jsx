@@ -6,6 +6,7 @@ import AuthLayout from "@/layouts/AuthLayout";
 import DashboardLayout from "@/layouts/DashboardLayout";
 import RequirePermission from "@/routes/RequirePermission";
 import RequirePlainMember from "@/routes/RequirePlainMember";
+import TwoFactorGate from "@/features/auth/components/TwoFactorGate";
 
 // Public pages
 import HomePage from "@/pages/public/HomePage";
@@ -20,6 +21,7 @@ import NewsPage from "@/pages/public/NewsPage";
 import NewsDetailPage from "@/pages/public/NewsDetailPage";
 import EventsPage from "@/pages/public/EventsPage";
 import EventDetailPage from "@/pages/public/EventDetailPage";
+import DonatePage from "@/pages/public/DonatePage";
 import GalleryPage from "@/pages/public/GalleryPage";
 import DownloadsPage from "@/pages/public/DownloadsPage";
 import ContactPage from "@/pages/public/ContactPage";
@@ -42,6 +44,10 @@ import ExecutiveApplicationsPage from "@/pages/admin/ExecutiveApplicationsPage";
 import ExecutiveApplicationPage from "@/pages/member/ExecutiveApplicationPage";
 import AboutAdminPage from "@/pages/admin/AboutAdminPage";
 import UsersRolesPage from "@/pages/admin/UsersRolesPage";
+import RolesAccessPage from "@/pages/admin/RolesAccessPage";
+import FeesPage from "@/pages/admin/FeesPage";
+import DonationsPage from "@/pages/admin/DonationsPage";
+import MyFeesPage from "@/pages/member/MyFeesPage";
 import MemberOverviewPage from "@/pages/member/MemberOverviewPage";
 import MemberProfilePage from "@/pages/member/MemberProfilePage";
 
@@ -74,6 +80,7 @@ export const router = createBrowserRouter([
       { path: "/news/:slug", element: <NewsDetailPage /> },
       { path: "/events", element: <EventsPage /> },
       { path: "/events/:slug", element: <EventDetailPage /> },
+      { path: "/donate", element: <DonatePage /> },
       { path: "/gallery", element: <GalleryPage /> },
       { path: "/downloads", element: <DownloadsPage /> },
       { path: "/contact", element: <ContactPage /> },
@@ -99,6 +106,10 @@ export const router = createBrowserRouter([
   {
     element: <RequirePermission permission="member.access" />,
     children: [
+      {
+        // Office roles confirm a code sent to their email once per sign-in.
+        element: <TwoFactorGate />,
+        children: [
       {
         element: <DashboardLayout />,
         children: [
@@ -136,6 +147,14 @@ export const router = createBrowserRouter([
           guarded("content.manage", "/admin/content/gallery", <ContentManagerPage key="gallery" type="gallery" />),
           guarded("about.manage", "/admin/about", <AboutAdminPage />),
           guarded("users.manage", "/admin/users", <UsersRolesPage />),
+          guarded("users.read", "/admin/roles", <RolesAccessPage />),
+
+          // Finance (RBAC matrix): the treasurer records, admin and others read, a branch sees its own branch.
+          guarded("fees.review", "/admin/fees", <FeesPage />),
+          guarded("donations.review", "/admin/donations", <DonationsPage />),
+          { path: "/member/fees", element: <MyFeesPage /> },
+        ],
+      },
         ],
       },
     ],

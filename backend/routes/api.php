@@ -14,6 +14,8 @@ use App\Http\Controllers\Api\Admin\PositionRequestController;
 use App\Http\Controllers\Api\Auth\AuthController;
 use App\Http\Controllers\Api\Auth\EmailVerificationController;
 use App\Http\Controllers\Api\Auth\PasswordResetController;
+use App\Http\Controllers\Api\Auth\TwoFactorController;
+use App\Http\Middleware\RequireTwoFactor;
 use App\Http\Controllers\Api\Member\ExecutiveApplicationController;
 use App\Http\Controllers\Api\Member\ProfileController;
 use App\Http\Controllers\Api\Site\AboutController;
@@ -72,8 +74,13 @@ Route::prefix('v1')->group(function () {
         Route::get('me', [AuthController::class, 'me'])->name('me');
         Route::post('auth/logout', [AuthController::class, 'logout'])->name('auth.logout');
 
+        // Second step for office roles: a code by email (see App\Support\TwoFactor).
+        Route::get('auth/two-factor', [TwoFactorController::class, 'status'])->name('auth.two-factor');
+        Route::post('auth/two-factor/send', [TwoFactorController::class, 'send'])->middleware('throttle:3,10')->name('auth.two-factor.send');
+        Route::post('auth/two-factor/verify', [TwoFactorController::class, 'verify'])->middleware('throttle:10,10')->name('auth.two-factor.verify');
+
         /* ------------------------------------------------------------ Account */
-        Route::prefix('me')->name('me.')->group(function () {
+        Route::prefix('me')->name('me.')->middleware(RequireTwoFactor::class)->group(function () {
             Route::put('profile', [ProfileController::class, 'update'])->name('profile');            // name, phone, gender, address... (never email)
             Route::put('password', [ProfileController::class, 'updatePassword'])->name('password');  // { current_password, password, password_confirmation }
             Route::post('avatar', [ProfileController::class, 'updateAvatar'])->middleware('throttle:10,1')->name('avatar'); // multipart: avatar
@@ -87,7 +94,7 @@ Route::prefix('v1')->group(function () {
 
         /* ================================================================ 3. STAFF */
         // Anyone with a staff role. Each block adds the one permission it needs.
-        Route::prefix('admin')->name('admin.')->middleware('can:admin.access')->group(function () {
+        Route::prefix('admin')->name('admin.')->middleware(['can:admin.access', RequireTwoFactor::class])->group(function () {
 
             Route::get('ping', fn () => ['ok' => true])->name('ping');
             Route::get('summary', [DashboardController::class, 'summary'])->name('summary'); // numbers are limited to the viewer's branch
@@ -149,6 +156,7 @@ Route::prefix('v1')->group(function () {
                 Route::post('content/{type}', [AdminContentController::class, 'store'])->name('content.store');                       // multipart
                 Route::put('content/{type}/{item}', [AdminContentController::class, 'update'])->name('content.update');               // multipart: POST + _method=PUT
                 Route::delete('content/{type}/{item}', [AdminContentController::class, 'destroy'])->name('content.destroy');
+                Route::patch('content/{type}/{item}/status', [AdminContentController::class, 'setStatus'])->name('content.status');   // { status }  publishers only
             });
 
             /* ------------------------------------ About us text: super admin only. No create or delete on purpose. */

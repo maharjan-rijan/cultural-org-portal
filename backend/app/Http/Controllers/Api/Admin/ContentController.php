@@ -6,6 +6,8 @@ use App\Http\Controllers\Controller;
 use App\Http\Resources\ContentResource;
 use App\Models\ContentItem;
 use App\Support\Access;
+use App\Support\Rbac;
+use Illuminate\Support\Facades\Gate;
 use Illuminate\Http\JsonResponse;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\Storage;
@@ -13,7 +15,9 @@ use Illuminate\Validation\Rule;
 
 /**
  * Culture pages, news posts and gallery albums.
- * Who: super admin and the central secretary (everything), a branch secretary (only what their own branch wrote).
+ * What each role may do comes from the RBAC matrix (App\Support\Rbac): create, update, delete and publish are
+ * separate permissions per module (culture = pages, news, gallery). An editor saves drafts or sends them for review,
+ * a publisher approves. Branch roles only see and change what their own branch wrote.
  */
 class ContentController extends Controller
 {
@@ -21,6 +25,7 @@ class ContentController extends Controller
     public function index(Request $request, string $type)
     {
         $this->checkType($type);
+        abort_unless($this->canWorkOn($request, $type), 403);
 
         $query = Access::scope(ContentItem::query()->where('type', $type), $request->user())
             ->with(['branch', 'author'])
@@ -35,11 +40,13 @@ class ContentController extends Controller
     public function store(Request $request, string $type): JsonResponse
     {
         $this->checkType($type);
+        $this->allow($request, $type, 'create');
         $user = $request->user();
         $branchId = Access::branchId($user);
         abort_if($branchId === 0, 403, 'Your account is not linked to a branch.');
 
         $data = $this->validated($request, $type);
+        $this->checkStatus($request, $type, $data['status']);
         $item = ContentItem::create([
             ...$data,
             'type'       => $type,
@@ -57,8 +64,13 @@ class ContentController extends Controller
     {
         $this->checkType($type);
         $this->mayTouch($request, $item, $type);
+        $this->allow($request, $type, 'update');
 
         $data = $this->validated($request, $type);
+        // Without the publish permission the status of a live item stays as it is; otherwise draft / review only.
+        if (! $this->may($request, $type, 'publish')) {
+            $data['status'] = $item->status === 'published' ? 'published' : $this->checkStatus($request, $type, $data['status']);
+        }
         if ($request->hasFile('image')) {
             $this->forgetImage($item);
             $data['image_path'] = $request->file('image')->store('content', 'public');
@@ -76,11 +88,61 @@ class ContentController extends Controller
     {
         $this->checkType($type);
         $this->mayTouch($request, $item, $type);
+        $this->allow($request, $type, 'delete');
 
         $this->forgetImage($item);
         $item->delete();
 
         return response()->json(['message' => 'Deleted.']);
+    }
+
+    /** PATCH /admin/content/{type}/{item}/status   { status }   publish, send back for review, or unpublish */
+    public function setStatus(Request $request, string $type, ContentItem $item): ContentResource
+    {
+        $this->checkType($type);
+        $this->mayTouch($request, $item, $type);
+        $this->allow($request, $type, 'publish');
+
+        $item->update($request->validate(['status' => ['required', Rule::in(ContentItem::STATUSES)]]));
+
+        return new ContentResource($item->load(['branch', 'author']));
+    }
+
+    private function module(string $type): string
+    {
+        return Rbac::CONTENT_MODULE[$type];
+    }
+
+    private function may(Request $request, string $type, string $action): bool
+    {
+        return Gate::forUser($request->user())->allows($this->module($type).'.'.$action);
+    }
+
+    private function allow(Request $request, string $type, string $action): void
+    {
+        abort_unless($this->may($request, $type, $action), 403, "Your role cannot {$action} {$type} content.");
+    }
+
+    /** Anyone who can create, update, delete or publish this kind of content may open its list. */
+    private function canWorkOn(Request $request, string $type): bool
+    {
+        foreach (['create', 'update', 'delete', 'publish'] as $a) {
+            if ($this->may($request, $type, $a)) {
+                return true;
+            }
+        }
+
+        return false;
+    }
+
+    /** Only a publisher may set "published". Returns the status when it is allowed. */
+    private function checkStatus(Request $request, string $type, string $status): string
+    {
+        if ($status === 'published' && ! $this->may($request, $type, 'publish')) {
+            abort(response()->json(['message' => 'Only a publisher can publish. Save it as draft or send it for review.', 'errors' => ['status' => ['Only a publisher can publish.']]], 422));
+        }
+
+        return $status;
     }
 
     private function checkType(string $type): void

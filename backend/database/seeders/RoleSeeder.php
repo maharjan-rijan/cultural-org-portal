@@ -8,6 +8,10 @@ use Spatie\Permission\Models\Role;
 use Spatie\Permission\PermissionRegistrar;
 
 /**
+ * Roles of the organization charter. The RBAC matrix rows (content editor, publisher, event manager, finance officer,
+ * branch admin...) are NOT roles: they are profiles that charter roles hold (App\Support\Rbac::ASSIGN), so nothing
+ * extra is seeded for them.
+ *
  * Roles of the organization charter (see App\Support\Permissions for who may do what).
  * Role names double as slugs; display labels live in the React app (src/config/permissions.js).
  */

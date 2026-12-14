@@ -197,10 +197,10 @@ export default function DynamicForm({ type, form: baseForm, onDone, initial, sav
         {step < last - 1 && <Button size="md" onClick={next}>Next</Button>}
         {step === last - 1 && <Button size="md" onClick={next}>Review</Button>}
         {step === last && (
-          <>
+          <div className="flex flex-wrap gap-3">
             <Button size="md" variant="outline" onClick={() => printSheet(sheetRef.current, form.title)}>Download PDF</Button>
             <Button size="md" disabled={send.isPending} onClick={save}>{send.isPending ? 'Saving...' : 'Save'}</Button>
-          </>
+          </div>
         )}
       </div>
 

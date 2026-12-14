@@ -5,7 +5,8 @@ import { errorText } from '@/api/admin'
 import { contentTypes } from '@/features/dashboard/content/contentConfig'
 import ContentFormDialog from '@/features/dashboard/content/ContentFormDialog'
 import { useAuth } from '@/store/AuthContext'
-import { seesAllBranches } from '@/config/permissions'
+import { can, seesAllBranches } from '@/config/permissions'
+import { CONTENT_MODULE } from '@/features/dashboard/content/contentConfig'
 import DashHeader from '@/components/dashboard/DashHeader'
 import DataTable from '@/components/dashboard/DataTable'
 import StatusBadge from '@/components/dashboard/StatusBadge'
@@ -26,6 +27,9 @@ export default function ContentManagerPage({ type }) {
   const { user } = useAuth()
   const qc = useQueryClient()
   const central = seesAllBranches(user)
+  // What this role may do comes from the RBAC matrix (culture = pages module).
+  const mod = CONTENT_MODULE[type]
+  const mayCreate = can(user, `${mod}.create`), mayUpdate = can(user, `${mod}.update`), mayDelete = can(user, `${mod}.delete`), mayPublish = can(user, `${mod}.publish`)
   const [status, setStatus] = useState('all')
   const [page, setPage] = useState(1)
   const [editing, setEditing] = useState(null) // null | 'new' | item
@@ -38,6 +42,10 @@ export default function ContentManagerPage({ type }) {
   const save = useMutation({
     mutationFn: (values) => (editing === 'new' ? adminContentApi.create(type, contentForm(values)) : adminContentApi.update(type, editing.id, contentForm(values))),
     onSuccess: () => { setEditing(null); done() },
+  })
+  const changeStatus = useMutation({
+    mutationFn: ({ row, status: next }) => adminContentApi.setStatus(type, row.id, next),
+    onSuccess: done,
   })
   const remove = useMutation({
     mutationFn: () => adminContentApi.remove(type, removing.id),
@@ -54,8 +62,10 @@ export default function ContentManagerPage({ type }) {
       key: 'actions', header: 'Actions',
       render: (r) => (
         <ActionMenu name={r.title} items={[
-          { label: 'Edit', onClick: () => { save.reset(); setEditing(r) } },
-          { label: 'Delete', onClick: () => { remove.reset(); setRemoving(r) } },
+          { label: 'Publish', show: mayPublish && r.status !== 'published', onClick: () => changeStatus.mutate({ row: r, status: 'published' }) },
+          { label: 'Unpublish', show: mayPublish && r.status === 'published', onClick: () => changeStatus.mutate({ row: r, status: 'draft' }) },
+          { label: 'Edit', show: mayUpdate, onClick: () => { save.reset(); setEditing(r) } },
+          { label: 'Delete', show: mayDelete, onClick: () => { remove.reset(); setRemoving(r) } },
         ]} />
       ),
     },
@@ -64,9 +74,10 @@ export default function ContentManagerPage({ type }) {
   return (
     <>
       <DashHeader title={cfg.title} subtitle={cfg.subtitle}>
-        <Button size="md" onClick={() => { save.reset(); setEditing('new') }}>Add {cfg.noun}</Button>
+        {mayCreate && <Button size="md" onClick={() => { save.reset(); setEditing('new') }}>Add {cfg.noun}</Button>}
       </DashHeader>
 
+      {!mayPublish && <p role="note" className="mb-5 rounded-xl bg-soft px-4 py-3 text-sm text-muted">You can save drafts and send items for review. A publisher approves what goes on the site.</p>}
       {!central && <p role="note" className="mb-5 rounded-xl bg-soft px-4 py-3 text-sm text-muted">You see and change only what your branch has written.</p>}
 
       <div className="mb-5">
@@ -81,7 +92,10 @@ export default function ContentManagerPage({ type }) {
           </>}
 
       <ContentFormDialog key={editing === 'new' ? 'new' : editing?.id ?? 'none'} open={!!editing}
-        title={editing === 'new' ? `Add ${cfg.noun}` : `Edit ${cfg.noun}`} fields={cfg.fields}
+        title={editing === 'new' ? `Add ${cfg.noun}` : `Edit ${cfg.noun}`}
+        fields={cfg.fields
+          .filter((f) => !(f.name === 'status' && !mayPublish && editing?.status === 'published')) // an editor cannot change a live item's status
+          .map((f) => (f.name === 'status' && !mayPublish ? { ...f, options: f.options.filter((o) => o.value !== 'published') } : f))}
         item={editing === 'new' ? null : editing} busy={save.isPending} error={save.isError ? errorText(save.error) : ''}
         onSave={(values) => save.mutate(values)} onClose={() => setEditing(null)} />
 

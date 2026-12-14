@@ -1,6 +1,6 @@
 import { forwardRef, useEffect, useState } from 'react'
 import { siteConfig } from '@/config/site'
-import organizationLogo from '@/assets/image/national_newa_organization_logo.webp'
+import organizationLogo from '@/assets/image/organization_emblem.png'
 import { displayValue, fieldsOf } from '@/features/forms/reviewUtils'
 import { sheetCss } from '@/features/forms/sheetStyles'
 

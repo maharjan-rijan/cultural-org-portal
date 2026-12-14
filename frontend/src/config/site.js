@@ -48,6 +48,7 @@ export const navItems = [
   },
   { key: "culture", to: "/culture" },
   { key: "events", to: "/events" },
+  { key: "donate", to: "/donate" },
   { key: "news", to: "/news" },
   { key: "gallery", to: "/gallery" },
   { key: "branches", to: "/branches" },

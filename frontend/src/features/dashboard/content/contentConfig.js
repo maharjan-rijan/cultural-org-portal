@@ -40,3 +40,6 @@ export const contentTypes = {
     columns: ['title', 'date', 'status'],
   },
 }
+
+/** Which RBAC module each content type belongs to (culture pages are the Pages module). */
+export const CONTENT_MODULE = { culture: 'pages', news: 'news', gallery: 'gallery' }

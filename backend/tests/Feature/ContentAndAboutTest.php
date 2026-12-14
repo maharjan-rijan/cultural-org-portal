@@ -39,19 +39,21 @@ class ContentAndAboutTest extends TestCase
 
     private function news(array $over = []): array
     {
-        return ['title' => 'Annual report', 'category' => 'Reports', 'date' => '2026-12-01', 'body' => "First.\n\nSecond.", 'status' => 'published', ...$over];
+        return ['title' => 'Annual report', 'category' => 'Reports', 'date' => '2026-12-01', 'body' => "First.\n\nSecond.", 'status' => 'review', ...$over];
     }
 
-    public function test_only_super_admin_secretary_and_branch_secretary_may_manage_content(): void
+    public function test_only_roles_the_matrix_allows_may_open_the_content_screens(): void
     {
-        foreach (['super-admin', 'secretary'] as $role) {
+        foreach (['super-admin', 'admin', 'general-secretary', 'chairperson', 'vice-chairperson', 'secretary'] as $role) {
             $this->as($role);
             $this->getJson('/api/v1/admin/content/news')->assertOk();
         }
-        $this->as('branch-secretary', $this->ktm);
-        $this->getJson('/api/v1/admin/content/news')->assertOk();
+        foreach (['branch-secretary', 'branch-chairperson'] as $role) {
+            $this->as($role, $this->ktm);
+            $this->getJson('/api/v1/admin/content/news')->assertOk();
+        }
 
-        foreach (['admin', 'chairperson', 'vice-chairperson', 'general-secretary', 'treasurer', 'branch-chairperson', 'membership-officer', 'member'] as $role) {
+        foreach (['treasurer', 'branch-treasurer', 'membership-officer', 'executive-member', 'member'] as $role) {
             $this->as($role, $this->ktm);
             $this->getJson('/api/v1/admin/content/news')->assertForbidden();
         }
@@ -59,8 +61,8 @@ class ContentAndAboutTest extends TestCase
 
     public function test_a_news_post_is_created_with_a_picture_and_shows_on_the_public_api(): void
     {
-        $this->as('secretary');
-        $res = $this->post('/api/v1/admin/content/news', $this->news(['image' => UploadedFile::fake()->image('p.jpg')]), ['Accept' => 'application/json'])->assertCreated();
+        $this->as('super-admin');
+        $res = $this->post('/api/v1/admin/content/news', $this->news(['status' => 'published', 'image' => UploadedFile::fake()->image('p.jpg')]), ['Accept' => 'application/json'])->assertCreated();
         $this->assertSame('annual-report', $res->json('data.slug'));
         $this->assertNotNull($res->json('data.image'));
         $this->assertCount(2, $res->json('data.paragraphs'));
@@ -77,13 +79,13 @@ class ContentAndAboutTest extends TestCase
         $this->as('secretary');
         $this->postJson('/api/v1/admin/content/news', ['title' => '', 'status' => 'wrong'])->assertUnprocessable();
         $this->postJson('/api/v1/admin/content/blog', $this->news())->assertNotFound();
-        $this->postJson('/api/v1/admin/content/culture', ['title' => 'Indra Jatra', 'category' => 'Festival', 'status' => 'published'])->assertCreated(); // date is optional for culture
+        $this->postJson('/api/v1/admin/content/culture', ['title' => 'Indra Jatra', 'category' => 'Festival', 'status' => 'review'])->assertCreated(); // date is optional for culture
     }
 
     public function test_a_branch_secretary_only_sees_and_changes_what_their_branch_wrote(): void
     {
         $central = $this->as('secretary');
-        $mine = ContentItem::create(['type' => 'news', 'title' => 'Central', 'slug' => 'central', 'status' => 'published', 'created_by' => $central->id]);
+        $mine = ContentItem::create(['type' => 'news', 'title' => 'Central', 'slug' => 'central', 'status' => 'review', 'created_by' => $central->id]);
 
         $ktm = $this->as('branch-secretary', $this->ktm);
         $res = $this->postJson('/api/v1/admin/content/news', $this->news())->assertCreated();
