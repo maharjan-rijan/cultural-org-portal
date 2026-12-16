@@ -23,6 +23,26 @@ class MemberPosition extends Model
         return ['appointed_at' => 'datetime', 'ended_at' => 'datetime'];
     }
 
+    /**
+     * A member holds ONE current position. Giving a new one ends the old one (kept in history), so the ID card,
+     * the member lists and the directories only ever show the newest position.
+     */
+    public static function assign(int $userId, string $position, ?int $branchId, ?int $appointedBy): self
+    {
+        static::active()->where('user_id', $userId)->update(['ended_at' => now()]);
+
+        return static::create([
+            'user_id' => $userId, 'position' => $position, 'branch_id' => $branchId,
+            'appointed_by' => $appointedBy, 'appointed_at' => now(),
+        ]);
+    }
+
+    /** The one current position of a user (or null). */
+    public static function currentFor(int $userId): ?self
+    {
+        return static::active()->where('user_id', $userId)->latest('appointed_at')->latest('id')->first();
+    }
+
     public function scopeActive(Builder $q): Builder
     {
         return $q->whereNull('ended_at');

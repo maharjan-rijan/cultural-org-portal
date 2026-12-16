@@ -22,11 +22,11 @@ class AdminUserController extends Controller
         $users = User::query()
             ->whereKeyNot($request->user()->id)
             ->with('roles')
-            ->when($request->query('q'), fn($q, $term) => $q->where(fn($w) => $w
+            ->when($request->query('q'), fn ($q, $term) => $q->where(fn ($w) => $w
                 ->where('name', 'like', "%{$term}%")
                 ->orWhere('email', 'like', "%{$term}%")
                 ->orWhere('phone', 'like', "%{$term}%")))
-            ->when($request->query('role'), fn($q, $role) => $q->role($role))
+            ->when($request->query('role'), fn ($q, $role) => $q->role($role))
             ->orderBy('name')
             ->paginate(20);
 
@@ -46,9 +46,7 @@ class AdminUserController extends Controller
         ]);
 
         $user = User::create([
-            'name' => $data['name'],
-            'email' => mb_strtolower($data['email']),
-            'phone' => $data['phone'] ?? null,
+            'name' => $data['name'], 'email' => mb_strtolower($data['email']), 'phone' => $data['phone'] ?? null,
             'password' => Str::random(40), // nobody knows it; the person sets their own through the reset link
         ]);
         $user->forceFill(['email_verified_at' => now(), 'status' => 'active', 'branch_id' => $data['branch_id'] ?? null])->save();
@@ -91,7 +89,12 @@ class AdminUserController extends Controller
         if (isset($data['branch_id'])) {
             $user->forceFill(['branch_id' => $data['branch_id']])->save();
         }
+        $before = $user->getRoleNames()->sort()->values()->all();
         $user->syncRoles($data['roles']);
+        // A new office role replaces the old appointed position, so the ID card shows the new position only.
+        if ($before !== collect($data['roles'])->sort()->values()->all() && array_intersect($data['roles'], Permissions::STAFF_ROLES)) {
+            \App\Models\MemberPosition::active()->where('user_id', $user->id)->update(['ended_at' => now()]);
+        }
         $user->issueMembership();
 
         return response()->json(['user' => new UserResource($user->load('roles'))]);

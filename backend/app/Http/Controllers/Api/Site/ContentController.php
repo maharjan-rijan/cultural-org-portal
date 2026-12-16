@@ -15,7 +15,7 @@ class ContentController extends Controller
     {
         abort_unless(in_array($type, ContentItem::TYPES, true), 404);
 
-        $query = ContentItem::query()->where('type', $type)->where('status', 'published')
+        $query = ContentItem::query()->with('images')->where('type', $type)->where('status', 'published')
             ->when($request->query('category'), fn ($q, $c) => $q->where('category', $c))
             ->when($request->query('q'), fn ($q, $s) => $q->where(fn ($w) => $w->where('title', 'like', '%'.$s.'%')->orWhere('summary', 'like', '%'.$s.'%')))
             ->latest('item_date')->latest('id');
@@ -28,6 +28,6 @@ class ContentController extends Controller
     {
         abort_unless(in_array($type, ContentItem::TYPES, true), 404);
 
-        return new ContentResource(ContentItem::where('type', $type)->where('status', 'published')->where('slug', $slug)->firstOrFail());
+        return new ContentResource(ContentItem::with('images')->where('type', $type)->where('status', 'published')->where('slug', $slug)->firstOrFail());
     }
 }

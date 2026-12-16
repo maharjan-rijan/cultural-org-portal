@@ -6,6 +6,7 @@ use App\Http\Controllers\Controller;
 use App\Http\Resources\ContentResource;
 use App\Models\ContentItem;
 use App\Support\Access;
+use App\Support\Html;
 use App\Support\Rbac;
 use Illuminate\Support\Facades\Gate;
 use Illuminate\Http\JsonResponse;
@@ -28,7 +29,7 @@ class ContentController extends Controller
         abort_unless($this->canWorkOn($request, $type), 403);
 
         $query = Access::scope(ContentItem::query()->where('type', $type), $request->user())
-            ->with(['branch', 'author'])
+            ->with(['branch', 'author', 'images'])
             ->when($request->query('status'), fn ($q, $s) => $q->where('status', $s))
             ->when($request->query('q'), fn ($q, $s) => $q->where('title', 'like', '%'.$s.'%'))
             ->latest('item_date')->latest('id');
@@ -56,7 +57,9 @@ class ContentController extends Controller
             'image_path' => $request->hasFile('image') ? $request->file('image')->store('content', 'public') : null,
         ]);
 
-        return (new ContentResource($item->load(['branch', 'author'])))->response()->setStatusCode(201);
+        $this->saveImages($request, $item);
+
+        return (new ContentResource($item->load(['branch', 'author', 'images'])))->response()->setStatusCode(201);
     }
 
     /** PUT /admin/content/{type}/{item}   multipart is sent as POST with _method=PUT */
@@ -79,8 +82,9 @@ class ContentController extends Controller
             $data['image_path'] = null;
         }
         $item->update($data);
+        $this->saveImages($request, $item);
 
-        return new ContentResource($item->load(['branch', 'author']));
+        return new ContentResource($item->load(['branch', 'author', 'images']));
     }
 
     /** DELETE /admin/content/{type}/{item} */
@@ -91,6 +95,9 @@ class ContentController extends Controller
         $this->allow($request, $type, 'delete');
 
         $this->forgetImage($item);
+        foreach ($item->images as $img) {
+            Storage::disk('public')->delete($img->path);
+        }
         $item->delete();
 
         return response()->json(['message' => 'Deleted.']);
@@ -105,7 +112,29 @@ class ContentController extends Controller
 
         $item->update($request->validate(['status' => ['required', Rule::in(ContentItem::STATUSES)]]));
 
-        return new ContentResource($item->load(['branch', 'author']));
+        return new ContentResource($item->load(['branch', 'author', 'images']));
+    }
+
+    /** More pictures: images[] to add, remove_images[] (ids) to delete. Up to 24 pictures per item. */
+    private function saveImages(Request $request, ContentItem $item): void
+    {
+        $request->validate([
+            'images'          => ['nullable', 'array', 'max:24'],
+            'images.*'        => ['image', 'mimes:jpg,jpeg,png,webp', 'max:4096'],
+            'remove_images'   => ['nullable', 'array'],
+            'remove_images.*' => ['integer'],
+        ]);
+
+        foreach ($item->images()->whereIn('id', (array) $request->input('remove_images', []))->get() as $img) {
+            Storage::disk('public')->delete($img->path);
+            $img->delete();
+        }
+
+        $sort = (int) $item->images()->max('sort');
+        foreach ((array) $request->file('images', []) as $file) {
+            abort_if($item->images()->count() >= 24, 422, 'An item can have at most 24 extra pictures.');
+            $item->images()->create(['path' => $file->store('content', 'public'), 'sort' => ++$sort]);
+        }
     }
 
     private function module(string $type): string
@@ -176,6 +205,12 @@ class ContentController extends Controller
             'image'    => ['nullable', 'image', 'mimes:jpg,jpeg,png,webp', 'max:4096'],
         ]);
 
+        // Rich text: keep only the safe subset.
+        foreach (['summary', 'body'] as $k) {
+            if (array_key_exists($k, $data)) {
+                $data[$k] = Html::clean($data[$k]);
+            }
+        }
         $data['item_date'] = $data['date'] ?? null;
         unset($data['date'], $data['image']);
 

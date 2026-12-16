@@ -40,8 +40,9 @@ class UserResource extends JsonResource
             'membership'         => $this->membership_expires_at === null ? null : ($this->membershipIsValid() ? 'valid' : 'expired'),
             // Latest application made with this e-mail: pending | approved | rejected | null (used by the "fill the form" pop-up)
             'application_status' => $this->member_no ? null : \App\Models\MembershipApplication::where('email', $this->email)->latest('id')->value('status'),
-            'positions'          => $this->positions()->whereNull('ended_at')->pluck('position')
-                ->map(fn ($p) => ['position' => $p, 'label' => \App\Models\MemberPosition::POSITIONS[$p] ?? $p])->values(),
+            // One current position only (the newest). The ID card prints exactly this.
+            'positions'          => collect([\App\Models\MemberPosition::currentFor($this->id)])->filter()
+                ->map(fn ($m) => ['position' => $m->position, 'label' => \App\Models\MemberPosition::POSITIONS[$m->position] ?? $m->position])->values(),
             'roles'              => $roles,                          // the React app reads this
             'permissions'        => Permissions::forRoles($roles),
             'email_verified'     => $this->hasVerifiedEmail(),

@@ -22,7 +22,7 @@ class MemberResource extends JsonResource
             'name'        => $this->name,
             'email'       => $this->email,
             'phone'       => $this->phone,
-            'avatar_url'  => $this->avatar_path ? url('storage/' . $this->avatar_path) : null,
+            'avatar_url'  => $this->avatar_path ? url('storage/'.$this->avatar_path) : null,
             'status'      => $this->status,
             'gender'      => $this->gender,
             'occupation'  => $this->occupation,
@@ -34,10 +34,12 @@ class MemberResource extends JsonResource
             'expires_at'  => $this->membership_expires_at?->toDateString(),
             'membership'  => $this->membership_expires_at === null ? null : ($this->membershipIsValid() ? 'valid' : 'expired'),
             'roles'       => collect($this->getRoleNames())->intersect(Permissions::STAFF_ROLES)
-                ->map(fn($r) => ['name' => $r, 'label' => Permissions::LABELS[$r] ?? $r])->values(),
+                ->map(fn ($r) => ['name' => $r, 'label' => Permissions::LABELS[$r] ?? $r])->values(),
             'positions'   => $this->positions
                 ->whereNull('ended_at')
-                ->map(fn($p) => ['id' => $p->id, 'position' => $p->position, 'label' => MemberPosition::POSITIONS[$p->position] ?? $p->position])
+                ->sortByDesc(fn ($p) => [$p->appointed_at?->timestamp ?? 0, $p->id])
+                ->take(1)   // one current position: the newest
+                ->map(fn ($p) => ['id' => $p->id, 'position' => $p->position, 'label' => MemberPosition::POSITIONS[$p->position] ?? $p->position])
                 ->values(),
             // Suspend / reactivate: only plain members, only in your own scope, never yourself.
             'can_manage'  => $viewer->can('members.manage')

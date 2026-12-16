@@ -37,10 +37,8 @@ class PositionController extends Controller
         abort_unless($member->member_no !== null && $member->status === 'active', 422, 'Only active members can be appointed.');
         abort_if(MemberPosition::active()->where('user_id', $member->id)->where('position', $data['position'])->exists(), 422, 'This member already holds that position.');
 
-        $position = MemberPosition::create([
-            'user_id' => $member->id, 'position' => $data['position'], 'branch_id' => $member->branch_id,
-            'appointed_by' => $request->user()->id, 'appointed_at' => now(),
-        ]);
+        // One position per member: a new appointment replaces the current one.
+        $position = MemberPosition::assign($member->id, $data['position'], $member->branch_id, $request->user()->id);
 
         return response()->json(['message' => 'Member appointed.', 'data' => new MemberPositionResource($position->load(['user', 'branch', 'appointer']))], 201);
     }

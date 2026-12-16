@@ -69,10 +69,7 @@ class PositionRequestController extends Controller
                 $holds = MemberPosition::active()->where('user_id', $locked->user_id)->where('position', $locked->position)->exists();
                 abort_if($holds, 422, 'This member already holds that position.');
 
-                MemberPosition::create([
-                    'user_id' => $locked->user_id, 'position' => $locked->position, 'branch_id' => $locked->branch_id,
-                    'appointed_by' => $request->user()->id, 'appointed_at' => now(),
-                ]);
+                MemberPosition::assign($locked->user_id, $locked->position, $locked->branch_id, $request->user()->id);   // replaces the old one
             }
 
             $locked->forceFill([

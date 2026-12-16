@@ -1,6 +1,11 @@
 <?php
 
 use App\Http\Controllers\Api\Admin\AboutController as AdminAboutController;
+use App\Http\Controllers\Api\Admin\AboutImageController as AdminAboutImageController;
+use App\Http\Controllers\Api\Admin\DownloadController as AdminDownloadController;
+use App\Http\Controllers\Api\PrivacyController;
+use App\Http\Controllers\Api\Site\AboutImageController;
+use App\Http\Controllers\Api\Site\DownloadController;
 use App\Http\Controllers\Api\Admin\AdminBranchController;
 use App\Http\Controllers\Api\Admin\ContentController as AdminContentController;
 use App\Http\Controllers\Api\Admin\AdminCommitteeController;
@@ -43,6 +48,10 @@ Route::prefix('v1')->group(function () {
         Route::get('content/{type}', [ContentController::class, 'index'])->name('content.index');                    // culture | news | gallery (published only)
         Route::get('content/{type}/{slug}', [ContentController::class, 'show'])->name('content.show');
         Route::get('about', [AboutController::class, 'index'])->name('about.index');                                // saved About us sections
+        Route::get('about/images', [AboutImageController::class, 'index'])->name('about.images');                   // pictures of the About us page
+        Route::get('privacy', [PrivacyController::class, 'show'])->name('privacy.show');
+        Route::get('downloads', [DownloadController::class, 'index'])->name('downloads.index');                      // PDF forms
+        Route::get('downloads/{download}/file', [DownloadController::class, 'file'])->name('downloads.file');
         Route::get('committee/{level}', [CommitteeController::class, 'units'])->name('committee.units');           // provincial | district | local
     });
     Route::post('membership/applications', [MembershipApplicationController::class, 'store'])->middleware('throttle:5,10')->name('membership.apply');
@@ -161,6 +170,24 @@ Route::prefix('v1')->group(function () {
 
             /* ------------------------------------ About us text: super admin only. No create or delete on purpose. */
             Route::put('about/{key}', [AdminAboutController::class, 'update'])->middleware('can:about.manage')->name('about.update');
+
+            /* ------------------------------------ About us pictures (super admin): upload or pick from the gallery */
+            Route::middleware('can:about.manage')->group(function () {
+                Route::get('about/images', [AdminAboutImageController::class, 'index'])->name('about.images.index');
+                Route::get('about/gallery-images', [AdminAboutImageController::class, 'gallery'])->name('about.images.gallery');
+                Route::post('about/images', [AdminAboutImageController::class, 'store'])->name('about.images.store');       // multipart
+                Route::delete('about/images/{image}', [AdminAboutImageController::class, 'destroy'])->name('about.images.destroy');
+            });
+
+            /* ------------------------------------ Privacy policy: admin and super admin */
+            Route::put('privacy', [PrivacyController::class, 'update'])->middleware('can:privacy.manage')->name('privacy.update');
+
+            /* ------------------------------------ PDF forms: secretary of the central committee and super admin */
+            Route::middleware('can:downloads.manage')->group(function () {
+                Route::get('downloads', [AdminDownloadController::class, 'index'])->name('downloads.index');
+                Route::post('downloads', [AdminDownloadController::class, 'store'])->name('downloads.store');                // multipart
+                Route::delete('downloads/{download}', [AdminDownloadController::class, 'destroy'])->name('downloads.destroy');
+            });
 
             /* ---------------------------------------------- Users and roles (admin) */
             Route::middleware('can:users.manage')->group(function () {
