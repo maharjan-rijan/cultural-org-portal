@@ -4,6 +4,7 @@ import { useMutation, useQueryClient } from '@tanstack/react-query'
 import { adminContentApi } from '@/api/content'
 import { errorText } from '@/api/admin'
 import { ABOUT_SECTIONS, useAbout } from '@/features/about/useAbout'
+import AboutImagesManager from '@/features/dashboard/AboutImagesManager'
 import DashHeader from '@/components/dashboard/DashHeader'
 import TextField from '@/components/form/TextField'
 import TextAreaField from '@/components/form/TextAreaField'
@@ -120,6 +121,13 @@ export default function AboutAdminPage() {
             </DisclosurePanel>
           </Disclosure>
         ))}
+        <Disclosure as="section" className="overflow-hidden rounded-2xl border border-line bg-surface">
+          <DisclosureButton className="group flex min-h-14 w-full items-center justify-between px-5 text-left font-head text-lg font-bold">
+            Pictures
+            <span aria-hidden="true" className="transition group-data-open:rotate-180">⌄</span>
+          </DisclosureButton>
+          <DisclosurePanel><AboutImagesManager /></DisclosurePanel>
+        </Disclosure>
       </div>
     </>
   )

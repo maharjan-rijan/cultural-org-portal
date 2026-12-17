@@ -6,6 +6,7 @@ import VisionMission from '@/features/about/sections/VisionMission'
 import Structure from '@/features/about/sections/Structure'
 import History from '@/features/about/sections/History'
 import Values from '@/features/about/sections/Values'
+import AboutGallery from '@/features/about/sections/AboutGallery'
 import { useAbout } from '@/features/about/useAbout'
 import { siteConfig } from '@/config/site'
 
@@ -20,6 +21,7 @@ export default function AboutPage() {
       <Structure content={data.structure} />
       <History items={data.history} />
       <Values items={data.values} />
+      <AboutGallery />
       <JoinBand content={data.cta} />
     </>
   )

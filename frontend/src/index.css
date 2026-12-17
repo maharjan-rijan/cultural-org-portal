@@ -137,3 +137,7 @@ body {
   background: none !important;
   box-shadow: none !important;
 }
+
+html.reduce-motion *, html.reduce-motion *::before, html.reduce-motion *::after {
+  animation-duration: 0.001ms !important; transition-duration: 0.001ms !important; scroll-behavior: auto !important;
+}

@@ -13,7 +13,7 @@ class ExecutiveInterviewScheduled extends Notification
 
     public function via(object $notifiable): array
     {
-        return ['mail'];
+        return ['database', 'mail'];
     }
 
     public function toMail(object $notifiable): MailMessage
@@ -33,5 +33,13 @@ class ExecutiveInterviewScheduled extends Notification
         }
 
         return $mail->line('If you cannot attend, please contact the central office.');
+    }
+
+    /** @return array<string, mixed> */
+    public function toArray(object $notifiable): array
+    {
+        $a = $this->application;
+
+        return ['title' => 'Interview scheduled for your executive application', 'body' => '', 'url' => '/member/executive-application'];
     }
 }

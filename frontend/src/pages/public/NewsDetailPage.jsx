@@ -4,6 +4,8 @@ import PageHeader from '@/components/common/PageHeader'
 import Section from '@/components/common/Section'
 import PostCard from '@/components/common/PostCard'
 import PictureSlot from '@/components/common/PictureSlot'
+import RichText from '@/components/common/RichText'
+import ImageGrid from '@/components/common/ImageGrid'
 import ShareButtons from '@/components/common/ShareButtons'
 import EmptyState from '@/components/ui/EmptyState'
 import Button from '@/components/ui/Button'
@@ -48,9 +50,8 @@ export default function NewsDetailPage() {
             <PictureSlot src={post.image} alt={post.title} label="Article photo" />
           </div>
           <p className="text-xl font-semibold leading-relaxed">{post.excerpt}</p>
-          {post.body.map((para) => (
-            <p key={para} className="text-[17px] leading-[1.85] text-muted">{para}</p>
-          ))}
+          <RichText html={post.bodyHtml} className="text-[17px] leading-[1.85] text-muted" />
+          <ImageGrid images={post.images} title={post.title} />
           <div className="flex flex-wrap items-center justify-between gap-4 border-t border-line pt-6">
             <ShareButtons title={post.title} />
             <Link to="/news" className="inline-flex min-h-11 items-center gap-2 font-bold text-link">

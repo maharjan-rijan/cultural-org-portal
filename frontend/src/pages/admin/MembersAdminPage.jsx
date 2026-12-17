@@ -3,6 +3,8 @@ import { keepPreviousData, useMutation, useQuery, useQueryClient } from '@tansta
 import { useAuth } from '@/store/AuthContext'
 import { seesAllBranches as seesAll } from '@/config/permissions'
 import { adminApi, errorText } from '@/api/admin'
+import { downloadMembersCsv } from '@/api/messages'
+import Button from '@/components/ui/Button'
 import { useDebounced } from '@/features/dashboard/useDebounced'
 import DashHeader from '@/components/dashboard/DashHeader'
 import DataTable from '@/components/dashboard/DataTable'
@@ -45,6 +47,7 @@ export default function MembersAdminPage() {
     onSuccess: () => qc.invalidateQueries({ queryKey: ['members'] }),
   })
 
+  const exportCsv = useMutation({ mutationFn: () => downloadMembersCsv({ q: search || undefined, branch_id: branch || undefined, status: status === 'all' ? undefined : status }) })
   const pick = (setter) => (v) => { setter(v); setPage(1) }
   const total = list.data?.meta?.total
   const branchOptions = [{ value: '', label: 'All branches' }, ...(branches.data ?? []).map((b) => ({ value: String(b.id), label: b.name }))]
@@ -73,7 +76,10 @@ export default function MembersAdminPage() {
   return (
     <>
       <DashHeader title="Members"
-        subtitle={`${total ?? '...'} member${total === 1 ? '' : 's'}${seesAllBranches || !user?.branch ? '' : ` in ${user.branch.name}`}`} />
+        subtitle={`${total ?? '...'} member${total === 1 ? '' : 's'}${seesAllBranches || !user?.branch ? '' : ` in ${user.branch.name}`}`}>
+        <Button size="md" variant="outline" disabled={exportCsv.isPending} onClick={() => exportCsv.mutate()}>{exportCsv.isPending ? 'Preparing...' : 'Export CSV'}</Button>
+      </DashHeader>
+      {exportCsv.isError && <p role="alert" className="mb-4 font-semibold text-link">Could not export the list. Try again.</p>}
 
       <div className="mb-5 flex flex-col gap-4">
         <div className={seesAllBranches ? 'grid gap-4 md:grid-cols-[1fr_260px]' : ''}>

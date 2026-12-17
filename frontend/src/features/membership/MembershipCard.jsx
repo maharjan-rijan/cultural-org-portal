@@ -38,14 +38,15 @@ function Field({ label, children, className }) {
   );
 }
 
-/** What the person is in the organization: staff role(s) + any appointed positions, otherwise General Member. */
+/**
+ * ONE position is printed on the ID card: the member's current appointed position (the API only sends the newest),
+ * otherwise the office role, otherwise General Member. A new position replaces the old one.
+ */
 export function cardPosition(user) {
-  const roles = (user.roles ?? [])
-    .filter((r) => STAFF_ROLES.includes(r))
-    .map((r) => ROLE_LABELS[r] ?? r);
-  const positions = (user.positions ?? []).map((p) => p.label);
-  const all = [...roles, ...positions];
-  return all.length ? all.join(", ") : "General Member";
+  const current = (user.positions ?? [])[0]
+  if (current) return current.label;
+  const role = (user.roles ?? []).find((r) => STAFF_ROLES.includes(r));
+  return role ? (ROLE_LABELS[role] ?? role) : "General Member";
 }
 
 /** Membership ID card (3.35 x 2.13 in) for any signed-in person who has a membership ID. user comes from /me. */

@@ -1,4 +1,5 @@
 import { useMemo } from 'react'
+import { useQuery } from '@tanstack/react-query'
 import SeoHead from '@/components/common/SeoHead'
 import PageHeader from '@/components/common/PageHeader'
 import Section from '@/components/common/Section'
@@ -8,18 +9,22 @@ import EmptyState from '@/components/ui/EmptyState'
 import DownloadRow from '@/features/downloads/DownloadRow'
 import { useListParams } from '@/hooks/useListParams'
 import { cx } from '@/utils/cx'
-import { categories, documents } from '@/features/downloads/downloadsData'
+import { downloadsApi } from '@/api/content'
+import { DOWNLOAD_CATEGORIES } from '@/pages/admin/DownloadsAdminPage'
 
 const PAGE_SIZE = 8
 const crumbs = [{ label: 'Home', to: '/' }, { label: 'Downloads' }]
+const categories = [{ value: '', label: 'All' }, ...DOWNLOAD_CATEGORIES.map((c) => ({ value: c, label: c }))]
 
+/** Forms and documents uploaded by the secretary (dashboard: PDF forms). */
 export default function DownloadsPage() {
   const { values, page, setParams } = useListParams(['q', 'category'])
+  const list = useQuery({ queryKey: ['downloads', 'public'], queryFn: () => downloadsApi.list(), staleTime: 60 * 1000 })
 
   const filtered = useMemo(() => {
     const q = values.q.trim().toLowerCase()
-    return documents.filter((d) => (!values.category || d.category === values.category) && (!q || d.title.toLowerCase().includes(q)))
-  }, [values.q, values.category])
+    return (list.data ?? []).filter((d) => (!values.category || d.category === values.category) && (!q || d.title.toLowerCase().includes(q)))
+  }, [list.data, values.q, values.category])
 
   const pageCount = Math.max(1, Math.ceil(filtered.length / PAGE_SIZE))
   const current = Math.min(page, pageCount)
@@ -46,11 +51,9 @@ export default function DownloadsPage() {
           </div>
         </div>
 
-        {visible.length ? (
-          <ul className="flex flex-col gap-3">{visible.map((d) => <DownloadRow key={d.id} doc={d} />)}</ul>
-        ) : (
-          <EmptyState title="No documents found" text="Try a different search or category." />
-        )}
+        {list.isPending ? <p role="status" className="text-muted">Loading...</p>
+          : visible.length ? <ul className="flex flex-col gap-3">{visible.map((d) => <DownloadRow key={d.id} doc={d} />)}</ul>
+          : <EmptyState title="No documents found" text="Try a different search or category." />}
 
         <Pagination page={current} pageCount={pageCount} onChange={(n) => setParams({ page: n })} />
       </Section>

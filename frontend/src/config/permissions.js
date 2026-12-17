@@ -66,6 +66,10 @@ const PERMISSIONS = {
   // About us page text: nobody is listed, so only the super admin passes.
   "about.manage": [],
 
+  // Privacy policy text (admin; the super admin always passes) and PDF forms (central committee secretary).
+  "privacy.manage": ["admin"],
+  "downloads.manage": ["secretary"],
+
   "branch.update": ["admin", "chairperson", "branch-chairperson"],
   "posts.manage": ["admin", "general-secretary", "secretary"],
   "events.manage": ["admin", "general-secretary", "secretary"],

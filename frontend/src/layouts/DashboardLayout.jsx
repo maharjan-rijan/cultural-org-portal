@@ -8,6 +8,7 @@ import { siteConfig } from '@/config/site'
 import { cx } from '@/utils/cx'
 import Logo from '@/components/layout/Logo'
 import ThemeToggle from '@/components/layout/ThemeToggle'
+import NotificationBell from '@/components/dashboard/NotificationBell'
 import DashIcon from '@/components/dashboard/DashIcon'
 import Avatar from '@/components/common/Avatar'
 
@@ -116,6 +117,7 @@ export default function DashboardLayout() {
           <p className="hidden text-sm text-muted lg:block">{roleLabel(user)}{user?.branch?.name ? ` · ${user.branch.name}` : ''}</p>
 
           <div className="ml-auto flex items-center gap-1">
+            <NotificationBell />
             <ThemeToggle className="text-ink" />
             <Menu as="div" className="relative">
               <MenuButton className="flex min-h-11 items-center gap-2 rounded-full border border-line px-3 font-semibold">

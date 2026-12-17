@@ -5,7 +5,7 @@ import TextAreaField from '@/components/form/TextAreaField'
 import SelectField from '@/components/form/SelectField'
 import Button from '@/components/ui/Button'
 
-const blank = (fields) => Object.fromEntries(fields.map((f) => [f.name, f.type === 'select' ? f.options[0].value : '']))
+const blank = (fields) => Object.fromEntries(fields.map((f) => [f.name, f.type === 'select' ? f.options[0].value : f.type === 'images' ? [] : '']))
 
 /**
  * Add or edit one item. Mount with key={item?.id ?? 'new'} so it starts fresh each time.
@@ -13,7 +13,8 @@ const blank = (fields) => Object.fromEntries(fields.map((f) => [f.name, f.type =
  * busy / error come from the save request.
  */
 export default function ContentFormDialog({ open, title, fields, item, onSave, onClose, busy = false, error = '' }) {
-  const [values, setValues] = useState(() => ({ ...blank(fields), ...(item ?? {}), image: undefined }))
+  const [values, setValues] = useState(() => ({ ...blank(fields), ...(item ?? {}), image: undefined, images: [], remove_images: [] }))
+  const [saved, setSaved] = useState(item?.images ?? []) // pictures already on the item
   const [preview, setPreview] = useState(item?.image ?? null) // saved picture or the newly chosen file
   const [tried, setTried] = useState(false)
   const set = (name, v) => setValues((s) => ({ ...s, [name]: v }))
@@ -24,13 +25,13 @@ export default function ContentFormDialog({ open, title, fields, item, onSave, o
     setTried(true)
     if (fields.some(missing)) return
     // Only the form's own fields (an edited item also carries id, slug, branch...).
-    onSave({ ...Object.fromEntries(fields.map((f) => [f.name, values[f.name]])), remove_image: values.remove_image })
+    onSave({ ...Object.fromEntries(fields.map((f) => [f.name, values[f.name]])), remove_image: values.remove_image, remove_images: values.remove_images })
   }
 
   const field = (f) => {
     const error = tried && missing(f) ? 'This field is required' : undefined
     if (f.type === 'select') return <SelectField key={f.name} label={f.label} value={values[f.name]} options={f.options} onChange={(v) => set(f.name, v)} error={error} />
-    if (f.type === 'textarea') return <TextAreaField key={f.name} label={f.label} rows={f.rows ?? 3} value={values[f.name]} onChange={(e) => set(f.name, e.target.value)} error={error} />
+    if (f.type === 'textarea') return <TextAreaField key={f.name} label={f.label} rows={f.rows ?? 3} rich={f.rich} value={values[f.name]} onChange={(e) => set(f.name, e.target.value)} error={error} />
     if (f.type === 'image') {
       return (
         <div key={f.name} className="flex flex-col gap-1.5">
@@ -50,6 +51,40 @@ export default function ContentFormDialog({ open, title, fields, item, onSave, o
             <button type="button" className="self-start text-sm font-semibold text-link underline"
               onClick={() => { setPreview(null); setValues((s) => ({ ...s, image: undefined, remove_image: true })) }}>Remove picture</button>
           )}
+        </div>
+      )
+    }
+    if (f.type === 'images') {
+      const added = values.images ?? []
+      return (
+        <div key={f.name} className="flex flex-col gap-1.5">
+          <label htmlFor={`f-${f.name}`} className="text-sm font-semibold">{f.label}</label>
+          {(saved.length > 0 || added.length > 0) && (
+            <ul className="grid grid-cols-3 gap-2 sm:grid-cols-4">
+              {saved.map((im) => (
+                <li key={im.id} className="relative">
+                  <img src={im.url} alt="" className="aspect-square w-full rounded-lg border border-line object-cover" />
+                  <button type="button" aria-label="Remove this picture" className="absolute right-1 top-1 inline-flex h-7 w-7 items-center justify-center rounded-full bg-black/70 text-white"
+                    onClick={() => { setSaved((l) => l.filter((x) => x.id !== im.id)); setValues((s) => ({ ...s, remove_images: [...(s.remove_images ?? []), im.id] })) }}>×</button>
+                </li>
+              ))}
+              {added.map((file, i) => (
+                <li key={`${file.name}-${i}`} className="relative">
+                  <img src={URL.createObjectURL(file)} alt="" className="aspect-square w-full rounded-lg border border-primary object-cover" />
+                  <button type="button" aria-label="Remove this picture" className="absolute right-1 top-1 inline-flex h-7 w-7 items-center justify-center rounded-full bg-black/70 text-white"
+                    onClick={() => setValues((s) => ({ ...s, images: s.images.filter((_, n) => n !== i) }))}>×</button>
+                </li>
+              ))}
+            </ul>
+          )}
+          <input id={`f-${f.name}`} type="file" multiple accept="image/jpeg,image/png,image/webp"
+            onChange={(e) => {
+              const files = Array.from(e.target.files ?? [])
+              if (files.length) setValues((s) => ({ ...s, images: [...(s.images ?? []), ...files] }))
+              e.target.value = ''
+            }}
+            className="min-h-12 w-full rounded-xl border border-line bg-surface p-2.5 text-sm file:mr-3 file:rounded-full file:border-0 file:bg-soft file:px-4 file:py-2 file:font-semibold" />
+          <p className="text-xs text-muted">JPG, PNG or WebP, up to 4 MB each. You can add more than one at a time.</p>
         </div>
       )
     }

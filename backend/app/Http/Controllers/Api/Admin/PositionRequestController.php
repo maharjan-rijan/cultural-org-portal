@@ -50,6 +50,8 @@ class PositionRequestController extends Controller
             'requested_by' => $request->user()->id, 'note' => $data['note'] ?? null,
         ]);
 
+        \App\Notifications\InApp::toRoles(['admin', 'chairperson', 'general-secretary'], 'New position nomination', $nominee->name.' was nominated as '.(MemberPosition::POSITIONS[$data['position']] ?? $data['position']).'.', '/admin/positions');
+
         return response()->json(['message' => 'Nomination sent to the admin.', 'data' => new PositionRequestResource($req->load(['user', 'branch', 'requester']))], 201);
     }
 
@@ -77,6 +79,11 @@ class PositionRequestController extends Controller
                 'decided_at' => now(), 'decision_reason' => $data['reason'] ?? null,
             ])->save();
         });
+
+        $positionRequest->refresh();
+        if ($positionRequest->requested_by) {
+            \App\Models\User::find($positionRequest->requested_by)?->notify(new \App\Notifications\InApp('Position request '.$data['decision'], 'Your nomination was '.$data['decision'].'.', '/admin/positions'));
+        }
 
         return response()->json(['message' => $data['decision'] === 'approved' ? 'Position approved.' : 'Request rejected.', 'data' => new PositionRequestResource($positionRequest->refresh()->load(['user', 'branch', 'requester']))]);
     }

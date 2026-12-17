@@ -13,7 +13,7 @@ class ExecutiveApplicationDecided extends Notification
 
     public function via(object $notifiable): array
     {
-        return ['mail'];
+        return ['database', 'mail'];
     }
 
     public function toMail(object $notifiable): MailMessage
@@ -29,5 +29,13 @@ class ExecutiveApplicationDecided extends Notification
             ->line('We are sorry, your executive member application was not approved.')
             ->line('Reason: '.($a->decision_reason ?: 'not given'))
             ->line('You are welcome to apply again later.');
+    }
+
+    /** @return array<string, mixed> */
+    public function toArray(object $notifiable): array
+    {
+        $a = $this->application;
+
+        return ['title' => 'Executive application '.($a->status === 'approved' ? 'approved' : 'not approved'), 'body' => '', 'url' => '/member'];
     }
 }

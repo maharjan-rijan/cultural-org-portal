@@ -28,7 +28,41 @@ export function contentForm(values) {
   Object.entries(values).forEach(([k, v]) => {
     if (k === 'image') { if (v instanceof File) fd.append('image', v); return }
     if (k === 'remove_image') { if (v) fd.append('remove_image', '1'); return }
+    if (k === 'images') { (v ?? []).forEach((f) => f instanceof File && fd.append('images[]', f)); return }          // more pictures
+    if (k === 'remove_images') { (v ?? []).forEach((id) => fd.append('remove_images[]', id)); return }
     if (v !== undefined && v !== null) fd.append(k, v)
   })
   return fd
+}
+
+/** About us pictures (super admin): upload files or pick pictures that are already in the gallery. */
+export const aboutImagesApi = {
+  publicList: () => get('/about/images').then((r) => r.data),
+  list: () => get('/admin/about/images').then((r) => r.data),
+  gallery: () => get('/admin/about/gallery-images').then((r) => r.data),
+  add: ({ files = [], galleryPaths = [] }) => {
+    const fd = new FormData()
+    files.forEach((f) => fd.append('images[]', f))
+    galleryPaths.forEach((p) => fd.append('gallery_paths[]', p))
+    return api.post('/admin/about/images', fd).then((r) => r.data)
+  },
+  remove: (id) => api.delete(`/admin/about/images/${id}`).then((r) => r.data),
+}
+
+/** Privacy policy: public read, admin / super admin write. */
+export const privacyApi = {
+  get: () => get('/privacy').then((r) => r.data),
+  save: (body) => api.put('/admin/privacy', body).then((r) => r.data.data),
+}
+
+/** PDF forms on the Downloads page: public list, central secretary uploads and deletes. */
+export const downloadsApi = {
+  list: (params) => get('/downloads', params).then((r) => r.data),
+  adminList: () => get('/admin/downloads').then((r) => r.data),
+  upload: ({ title, category, file }) => {
+    const fd = new FormData()
+    fd.append('title', title); fd.append('category', category); fd.append('file', file)
+    return api.post('/admin/downloads', fd).then((r) => r.data)
+  },
+  remove: (id) => api.delete(`/admin/downloads/${id}`).then((r) => r.data),
 }

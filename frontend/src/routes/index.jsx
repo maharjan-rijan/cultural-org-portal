@@ -5,6 +5,12 @@ import PublicLayout from "@/layouts/PublicLayout";
 import AuthLayout from "@/layouts/AuthLayout";
 import DashboardLayout from "@/layouts/DashboardLayout";
 import RequirePermission from "@/routes/RequirePermission";
+import SettingsPage from "@/pages/SettingsPage";
+import PrivacyPage from "@/pages/public/PrivacyPage";
+import PrivacyAdminPage from "@/pages/admin/PrivacyAdminPage";
+import DownloadsAdminPage from "@/pages/admin/DownloadsAdminPage";
+import MessagesPage from "@/pages/admin/MessagesPage";
+import VerifyPage from "@/pages/public/VerifyPage";
 import RequirePlainMember from "@/routes/RequirePlainMember";
 import TwoFactorGate from "@/features/auth/components/TwoFactorGate";
 
@@ -83,6 +89,9 @@ export const router = createBrowserRouter([
       { path: "/donate", element: <DonatePage /> },
       { path: "/gallery", element: <GalleryPage /> },
       { path: "/downloads", element: <DownloadsPage /> },
+      { path: "/privacy", element: <PrivacyPage /> },
+      { path: "/verify", element: <VerifyPage /> },
+      { path: "/verify/:memberNo", element: <VerifyPage /> },
       { path: "/contact", element: <ContactPage /> },
       { path: "/membership/apply", element: <MembershipApplyPage /> },
 
@@ -116,6 +125,7 @@ export const router = createBrowserRouter([
           // My account (everyone signed in)
           { path: "/member", element: <MemberOverviewPage /> },
           { path: "/member/profile", element: <MemberProfilePage /> },
+          { path: "/settings", element: <SettingsPage /> }, // every role: theme, language, text size
           // Executive application: general members only (not office bearers, not the super admin).
           {
             element: <RequirePlainMember />,
@@ -146,6 +156,9 @@ export const router = createBrowserRouter([
           guarded("content.manage", "/admin/content/news", <ContentManagerPage key="news" type="news" />),
           guarded("content.manage", "/admin/content/gallery", <ContentManagerPage key="gallery" type="gallery" />),
           guarded("about.manage", "/admin/about", <AboutAdminPage />),
+          guarded("messages.read", "/admin/messages", <MessagesPage />),
+          guarded("privacy.manage", "/admin/privacy", <PrivacyAdminPage />),
+          guarded("downloads.manage", "/admin/downloads", <DownloadsAdminPage />),
           guarded("users.manage", "/admin/users", <UsersRolesPage />),
           guarded("users.read", "/admin/roles", <RolesAccessPage />),
 

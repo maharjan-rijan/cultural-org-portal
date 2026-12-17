@@ -1,4 +1,4 @@
-import { isPlainMember } from '@/config/permissions'
+import { isPlainMember, seesAllBranches } from '@/config/permissions'
 
 // One sidebar for everybody. A section, group or item shows only when can(user, permission) is true.
 // An item with `children` is a dropdown group in the sidebar.
@@ -29,6 +29,9 @@ export const navSections = [
         ],
       },
       { label: 'About us', to: '/admin/about', icon: 'home', permission: 'about.manage' },
+      { label: 'Messages', to: '/admin/messages', icon: 'news', permission: 'messages.read', visible: seesAllBranches }, // central committee only
+      { label: 'PDF forms', to: '/admin/downloads', icon: 'content', permission: 'downloads.manage' },
+      { label: 'Privacy policy', to: '/admin/privacy', icon: 'shield', permission: 'privacy.manage' },
       { label: 'Users and roles', to: '/admin/users', icon: 'shield', permission: 'users.manage' },
       { label: 'Roles and access', to: '/admin/roles', icon: 'shield', permission: 'users.read' },
     ],
@@ -41,6 +44,14 @@ export const navSections = [
       { label: 'My profile', to: '/member/profile', icon: 'user', permission: 'member.access' },
       { label: 'My fees', to: '/member/fees', icon: 'card', permission: 'member.access' },
       { label: 'Executive application', to: '/member/executive-application', icon: 'star', permission: 'executive.apply', visible: isPlainMember }, // general members only
+    ],
+  },
+  {
+    // Every signed-in role sees this: theme, language, text size...
+    title: 'Preferences',
+    permission: 'member.access',
+    items: [
+      { label: 'Settings', to: '/settings', icon: 'gear', permission: 'member.access' },
     ],
   },
 ]

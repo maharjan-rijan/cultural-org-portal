@@ -4,7 +4,11 @@ use App\Http\Controllers\Api\Admin\AboutController as AdminAboutController;
 use App\Http\Controllers\Api\Admin\AboutImageController as AdminAboutImageController;
 use App\Http\Controllers\Api\Admin\DownloadController as AdminDownloadController;
 use App\Http\Controllers\Api\PrivacyController;
+use App\Http\Controllers\Api\Admin\MemberExportController;
+use App\Http\Controllers\Api\Admin\MessageController;
 use App\Http\Controllers\Api\Site\AboutImageController;
+use App\Http\Controllers\Api\Site\ContactController;
+use App\Http\Controllers\Api\Site\VerifyController;
 use App\Http\Controllers\Api\Site\DownloadController;
 use App\Http\Controllers\Api\Admin\AdminBranchController;
 use App\Http\Controllers\Api\Admin\ContentController as AdminContentController;
@@ -22,6 +26,7 @@ use App\Http\Controllers\Api\Auth\PasswordResetController;
 use App\Http\Controllers\Api\Auth\TwoFactorController;
 use App\Http\Middleware\RequireTwoFactor;
 use App\Http\Controllers\Api\Member\ExecutiveApplicationController;
+use App\Http\Controllers\Api\Member\NotificationController;
 use App\Http\Controllers\Api\Member\ProfileController;
 use App\Http\Controllers\Api\Site\AboutController;
 use App\Http\Controllers\Api\Site\BranchController;
@@ -54,6 +59,8 @@ Route::prefix('v1')->group(function () {
         Route::get('downloads/{download}/file', [DownloadController::class, 'file'])->name('downloads.file');
         Route::get('committee/{level}', [CommitteeController::class, 'units'])->name('committee.units');           // provincial | district | local
     });
+    Route::post('contact', [ContactController::class, 'store'])->middleware('throttle:5,10')->name('contact.store');
+    Route::get('verify/{memberNo}', [VerifyController::class, 'show'])->middleware('throttle:30,1')->name('verify.show');   // public membership check
     Route::post('membership/applications', [MembershipApplicationController::class, 'store'])->middleware('throttle:5,10')->name('membership.apply');
 
     /* ---------------------------------------------------------------- Auth (guest) */
@@ -90,6 +97,9 @@ Route::prefix('v1')->group(function () {
 
         /* ------------------------------------------------------------ Account */
         Route::prefix('me')->name('me.')->middleware(RequireTwoFactor::class)->group(function () {
+            Route::get('notifications', [NotificationController::class, 'index'])->name('notifications');
+            Route::post('notifications/read-all', [NotificationController::class, 'readAll'])->name('notifications.read-all');
+            Route::post('notifications/{id}/read', [NotificationController::class, 'read'])->name('notifications.read');
             Route::put('profile', [ProfileController::class, 'update'])->name('profile');            // name, phone, gender, address... (never email)
             Route::put('password', [ProfileController::class, 'updatePassword'])->name('password');  // { current_password, password, password_confirmation }
             Route::post('avatar', [ProfileController::class, 'updateAvatar'])->middleware('throttle:10,1')->name('avatar'); // multipart: avatar
@@ -127,6 +137,7 @@ Route::prefix('v1')->group(function () {
 
             /* ------------------------------------ Members list (scoped by branch) */
             Route::middleware('can:members.view')->group(function () {
+                Route::get('members/export', MemberExportController::class)->name('members.export');                    // CSV
                 Route::get('members', [AdminMemberController::class, 'index'])->name('members.index');
             });
             Route::post('members/{user}/renew', [AdminMemberController::class, 'renew'])->middleware('can:members.manage')->name('members.renew');
@@ -178,6 +189,11 @@ Route::prefix('v1')->group(function () {
                 Route::post('about/images', [AdminAboutImageController::class, 'store'])->name('about.images.store');       // multipart
                 Route::delete('about/images/{image}', [AdminAboutImageController::class, 'destroy'])->name('about.images.destroy');
             });
+
+            /* ------------------------------------ Contact form inbox (central committee) */
+            Route::get('messages', [MessageController::class, 'index'])->middleware('can:messages.read')->name('messages.index');
+            Route::patch('messages/{message}', [MessageController::class, 'mark'])->middleware('can:messages.update')->name('messages.mark');
+            Route::delete('messages/{message}', [MessageController::class, 'destroy'])->middleware('can:messages.delete')->name('messages.destroy');
 
             /* ------------------------------------ Privacy policy: admin and super admin */
             Route::put('privacy', [PrivacyController::class, 'update'])->middleware('can:privacy.manage')->name('privacy.update');

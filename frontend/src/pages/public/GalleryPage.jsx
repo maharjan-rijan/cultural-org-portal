@@ -17,8 +17,11 @@ const tabCls =
   'data-selected:border-primary data-selected:bg-primary data-selected:text-on-primary'
 
 /** Albums come from the dashboard (Gallery). An album is shown with its cover photo. */
-const toAlbum = (i) => ({ id: i.id, title: i.title, date: i.date_label ?? '', cover: i.image, count: i.image ? 1 : 0,
-  photos: i.image ? [{ id: `${i.id}-0`, src: i.image, alt: i.title }] : [{ id: `${i.id}-0`, src: null, alt: i.title }] })
+const toAlbum = (i) => {
+  const srcs = [i.image, ...(i.images ?? []).map((x) => x.url)].filter(Boolean)
+  const photos = srcs.length ? srcs.map((src, n) => ({ id: `${i.id}-${n}`, src, alt: i.title })) : [{ id: `${i.id}-0`, src: null, alt: i.title }]
+  return { id: i.id, title: i.title, date: i.date_label ?? '', cover: srcs[0] ?? null, count: srcs.length, photos }
+}
 
 export default function GalleryPage() {
   const list = useQuery({ queryKey: ['content', 'gallery', 'public'], queryFn: () => contentApi.list('gallery', { per_page: 48 }) })

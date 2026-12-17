@@ -6,7 +6,7 @@ import EventCard from '@/components/common/EventCard'
 import SearchField from '@/components/form/SearchField'
 import EmptyState from '@/components/ui/EmptyState'
 import { useListParams } from '@/hooks/useListParams'
-import { allEvents, eventCategories } from '@/features/events/eventsData'
+import { useEvents } from '@/features/events/useEvents'
 import { cx } from '@/utils/cx'
 
 const crumbs = [{ label: 'Home', to: '/' }, { label: 'Events' }]
@@ -16,7 +16,7 @@ export default function EventsPage() {
   const { values, setParams } = useListParams(['q', 'category', 'when'])
   const when = values.when === 'past' ? 'past' : 'upcoming'
 
-  const everything = useMemo(allEvents, [])
+  const { events: everything, categories: eventCategories } = useEvents()
   const shown = useMemo(() => {
     const q = values.q.trim().toLowerCase()
     const rows = everything.filter((e) =>

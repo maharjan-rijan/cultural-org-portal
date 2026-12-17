@@ -58,6 +58,7 @@ class ContentController extends Controller
         ]);
 
         $this->saveImages($request, $item);
+        $this->tellPublishers($item, $user->id);
 
         return (new ContentResource($item->load(['branch', 'author', 'images'])))->response()->setStatusCode(201);
     }
@@ -81,8 +82,12 @@ class ContentController extends Controller
             $this->forgetImage($item);
             $data['image_path'] = null;
         }
+        $wasReview = $item->status === 'review';
         $item->update($data);
         $this->saveImages($request, $item);
+        if (! $wasReview) {
+            $this->tellPublishers($item, $request->user()->id);
+        }
 
         return new ContentResource($item->load(['branch', 'author', 'images']));
     }
@@ -110,7 +115,12 @@ class ContentController extends Controller
         $this->mayTouch($request, $item, $type);
         $this->allow($request, $type, 'publish');
 
+        $before = $item->status;
         $item->update($request->validate(['status' => ['required', Rule::in(ContentItem::STATUSES)]]));
+        // Tell the writer when their item goes live.
+        if ($before !== 'published' && $item->status === 'published' && $item->created_by && $item->created_by !== $request->user()->id) {
+            \App\Models\User::find($item->created_by)?->notify(new \App\Notifications\InApp('Your '.$type.' item was published', $item->title, '/admin/content/'.$type));
+        }
 
         return new ContentResource($item->load(['branch', 'author', 'images']));
     }
@@ -135,6 +145,15 @@ class ContentController extends Controller
             abort_if($item->images()->count() >= 24, 422, 'An item can have at most 24 extra pictures.');
             $item->images()->create(['path' => $file->store('content', 'public'), 'sort' => ++$sort]);
         }
+    }
+
+    /** An item sent for review: tell the publishers (chairperson, vice-chairperson, admin). */
+    private function tellPublishers(ContentItem $item, int $writerId): void
+    {
+        if ($item->status !== 'review') {
+            return;
+        }
+        \App\Notifications\InApp::toRoles(['admin', 'chairperson', 'vice-chairperson'], 'Waiting for review: '.$item->title, ucfirst($item->type).' item sent for review.', '/admin/content/'.$item->type, null, $writerId);
     }
 
     private function module(string $type): string

@@ -13,7 +13,7 @@ class NewExecutiveApplication extends Notification
 
     public function via(object $notifiable): array
     {
-        return ['mail'];
+        return ['database', 'mail'];
     }
 
     public function toMail(object $notifiable): MailMessage
@@ -26,5 +26,13 @@ class NewExecutiveApplication extends Notification
             ->line("{$a->user?->name} applied to be an executive member (proposed position: {$a->position}).")
             ->line('Open Executive applications in your dashboard to set an interview, approve or reject.')
             ->action('Open applications', rtrim((string) config('cms.frontend_url', config('app.url')), '/').'/admin/executive-applications');
+    }
+
+    /** @return array<string, mixed> */
+    public function toArray(object $notifiable): array
+    {
+        $a = $this->application;
+
+        return ['title' => 'New executive application '.$a->reference, 'body' => '', 'url' => '/admin/executive-applications'];
     }
 }
