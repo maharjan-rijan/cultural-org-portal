@@ -5,9 +5,8 @@ import Icon from '@/components/ui/Icon'
 import MountainBackdrop from '@/components/common/MountainBackdrop'
 import HeroSlider from '@/features/home/sections/HeroSlider'
 import { useJoinLink } from '@/hooks/useJoinLink'
-import { heroSlides } from '@/features/home/heroSlides'
 
-export default function Hero({ content }) {
+export default function Hero({ content, slides = [] }) {
   const { welcome, title, tagline, text, notice } = content
   const join = useJoinLink()
   return (
@@ -42,7 +41,7 @@ export default function Hero({ content }) {
         </div>
 
         <div className="flex min-w-0 justify-center">
-          <HeroSlider slides={heroSlides} />
+          <HeroSlider key={slides.map((s) => s.id).join()} slides={slides} />
         </div>
       </Container>
     </section>

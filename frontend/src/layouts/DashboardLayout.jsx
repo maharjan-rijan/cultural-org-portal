@@ -35,23 +35,35 @@ function NavGroup({ item, onNavigate }) {
   )
 }
 
+const hasRoute = (s, pathname) => s.items.some((i) => (i.children ?? [i]).some((x) => (x.end ? pathname === x.to : pathname.startsWith(x.to))))
+
+/** One collapsible block of the sidebar (Administration, My account, Preferences). Open while one of its pages is showing. */
+function NavSection({ section, first, onNavigate }) {
+  const { pathname } = useLocation()
+  const here = hasRoute(section, pathname)
+  return (
+    <Disclosure as="div" defaultOpen={here || first}>
+      <DisclosureButton className={cx('group flex min-h-11 w-full items-center gap-2 rounded-xl px-3 text-left text-xs font-bold uppercase tracking-wide hover:bg-soft', here ? 'text-link' : 'text-muted')}>
+        <span className="flex-1">{section.title}</span>
+        <DashIcon name="chevronDown" size={16} className="transition group-data-open:rotate-180" />
+      </DisclosureButton>
+      <DisclosurePanel className="mt-1 flex flex-col gap-1">
+        {section.items.map((i) => i.children
+          ? <NavGroup key={i.label} item={i} onNavigate={onNavigate} />
+          : (
+            <NavLink key={i.to} to={i.to} end={i.end} onClick={onNavigate} className={itemCls}>
+              <DashIcon name={i.icon} />{i.label}
+            </NavLink>
+          ))}
+      </DisclosurePanel>
+    </Disclosure>
+  )
+}
+
 function SideNav({ sections, onNavigate }) {
   return (
-    <nav aria-label="Dashboard" className="flex flex-col gap-5 p-3">
-      {sections.map((s) => (
-        <div key={s.title}>
-          <p className="mb-1 px-3 text-xs font-bold uppercase tracking-wide text-muted">{s.title}</p>
-          <div className="flex flex-col gap-1">
-            {s.items.map((i) => i.children
-              ? <NavGroup key={i.label} item={i} onNavigate={onNavigate} />
-              : (
-                <NavLink key={i.to} to={i.to} end={i.end} onClick={onNavigate} className={itemCls}>
-                  <DashIcon name={i.icon} />{i.label}
-                </NavLink>
-              ))}
-          </div>
-        </div>
-      ))}
+    <nav aria-label="Dashboard" className="flex flex-col gap-2 p-3">
+      {sections.map((s, n) => <NavSection key={s.title} section={s} first={n === 0} onNavigate={onNavigate} />)}
     </nav>
   )
 }

@@ -1,3 +1,4 @@
+import CalendarWidget from "@/features/calendar/CalendarWidget";
 import { useAuth } from "@/store/AuthContext";
 import DashHeader from "@/components/dashboard/DashHeader";
 import Panel from "@/components/dashboard/Panel";
@@ -77,6 +78,7 @@ export default function MemberOverviewPage() {
           </Button>
         </Panel>
       )}
+      <Panel title="Calendar" className="mt-6"><CalendarWidget compact /></Panel>
     </>
   );
 }

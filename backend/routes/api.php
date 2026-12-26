@@ -36,11 +36,6 @@ use App\Http\Controllers\Api\Site\PositionDirectoryController;
 use App\Http\Controllers\Api\Site\MembershipApplicationController;
 use Illuminate\Support\Facades\Route;
 
-// Every URL below starts with /api/v1  (for example POST /api/v1/auth/login).
-// Access rules live in app/Support/Permissions.php and are checked with  ->middleware('can:<permission>').
-//
-// This file only contains routes whose controllers exist today.
-// Planned sections (content, member area, applications, payments...) are listed at the bottom as comments.
 Route::prefix('v1')->group(function () {
 
     /* ===================================================================== 1. PUBLIC */
@@ -65,8 +60,6 @@ Route::prefix('v1')->group(function () {
 
     /* ---------------------------------------------------------------- Auth (guest) */
     Route::prefix('auth')->name('auth.')->group(function () {
-        // Self-registration is switched off for now: people apply with the membership form instead.
-        // Route::post('register', [AuthController::class, 'register'])->middleware('throttle:register')->name('register');
         Route::post('login', [AuthController::class, 'login'])->middleware('throttle:login')->name('login');
 
         Route::post('email/resend', [EmailVerificationController::class, 'resend'])->middleware('throttle:auth-mail')->name('email.resend');

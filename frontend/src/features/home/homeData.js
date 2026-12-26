@@ -9,7 +9,7 @@ export const hero = {
 }
 
 export const quickLinks = [
-  { title: 'Membership', text: 'Apply online, upload documents and get your digital member card.', icon: 'userPlus', to: '/membership' },
+  { title: 'Membership', text: 'Apply online, upload documents and get your digital member card.', icon: 'userPlus', to: '/membership/apply' },
   { title: 'Events calendar', text: 'Festivals, meetings and conventions in BS and AD dates.', icon: 'calendar', to: '/events' },
   { title: 'Downloads', text: 'Constitution, forms, reports and publications in one place.', icon: 'download', to: '/downloads' },
   { title: 'Support us', text: 'Donate through eSewa or Khalti and help preserve our heritage.', icon: 'heart', to: '/donate' },

@@ -1,8 +1,9 @@
 import Section from '../../../components/common/Section'
 import SectionHeading from '../../../components/common/SectionHeading'
 import Button from '../../../components/ui/Button'
+import PictureSlot from '../../../components/common/PictureSlot'
 
-export default function ChairpersonAbout({ chairperson, about }) {
+export default function ChairpersonAbout({ chairperson, about, aboutImage }) {
   return (
     <Section tone="band" innerClassName="grid items-center gap-10 lg:grid-cols-2">
       <figure className="m-0 flex min-w-0 flex-col gap-[22px] rounded-3xl border border-white/20 bg-white/10 p-[clamp(24px,4vw,40px)]">
@@ -16,9 +17,15 @@ export default function ChairpersonAbout({ chairperson, about }) {
           {chairperson.quote}
         </blockquote>
         <figcaption className="flex items-center gap-3.5">
-          <span className="inline-flex h-14 w-14 items-center justify-center rounded-full bg-band-accent font-head text-xl font-bold text-band">
-            {chairperson.initials}
-          </span>
+          {chairperson.photo ? (
+            <span className="h-14 w-14 shrink-0 overflow-hidden rounded-full border-2 border-band-accent">
+              <PictureSlot src={chairperson.photo} alt={chairperson.name} label="" />
+            </span>
+          ) : (
+            <span className="inline-flex h-14 w-14 items-center justify-center rounded-full bg-band-accent font-head text-xl font-bold text-band">
+              {chairperson.initials}
+            </span>
+          )}
           <span className="flex flex-col">
             <span className="font-bold">{chairperson.name}</span>
             <span className="text-sm opacity-85">{chairperson.role}</span>
@@ -27,6 +34,11 @@ export default function ChairpersonAbout({ chairperson, about }) {
       </figure>
 
       <div className="flex min-w-0 flex-col gap-[18px]">
+        {aboutImage && (
+          <div className="aspect-[16/9] overflow-hidden rounded-3xl border border-white/20">
+            <PictureSlot src={aboutImage} alt="" label="" />
+          </div>
+        )}
         <SectionHeading eyebrow={about.eyebrow} title={about.title} onBand />
         <p className="text-[17px] leading-[1.7] opacity-90">{about.text}</p>
         <ul className="flex flex-col gap-2.5 text-base">

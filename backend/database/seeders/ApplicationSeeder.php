@@ -3,13 +3,15 @@
 namespace Database\Seeders;
 
 use App\Models\Branch;
-use App\Models\MemberPosition;
 use App\Models\MembershipApplication;
 use App\Models\PositionRequest;
 use App\Models\User;
 use Illuminate\Database\Seeder;
 
-/** Sample applications and a position nomination so the approval pages are not empty. */
+/**
+ * Sample applications and a position nomination so the approval pages are not empty.
+ * (Executives, advisors, organizers and office managers in office come from MemberDirectorySeeder.)
+ */
 class ApplicationSeeder extends Seeder
 {
     public function run(): void
@@ -25,9 +27,8 @@ class ApplicationSeeder extends Seeder
         ];
 
         foreach ($people as $i => [$name, $email, $phone, $branch, $status]) {
-            $app = MembershipApplication::create([
+            $app = MembershipApplication::updateOrCreate(['email' => $email], [ // by email: running again does not add copies
                 'name' => $name,
-                'email' => $email,
                 'phone' => $phone,
                 'date_of_birth' => '1995-04-12',
                 'province' => $branches[$branch]->province,
@@ -53,20 +54,10 @@ class ApplicationSeeder extends Seeder
         $nominator = User::where('email', 'branch@example.org')->first();
         $nominee = User::where('email', 'member@example.org')->first();
         if ($nominator && $nominee) {
-            PositionRequest::create([
-                'user_id' => $nominee->id,
-                'position' => 'advisor',
-                'branch_id' => $nominee->branch_id,
-                'requested_by' => $nominator->id,
-                'note' => 'Active volunteer for five years.',
-            ]);
-        }
-
-        // One executive member already in office.
-        $exec = User::whereNotNull('member_no')->where('email', '!=', 'member@example.org')->where('status', 'active')->first();
-        $admin = User::where('email', 'admin@example.org')->first();
-        if ($exec && $admin) {
-            MemberPosition::create(['user_id' => $exec->id, 'position' => 'executive', 'branch_id' => $exec->branch_id, 'appointed_by' => $admin->id, 'appointed_at' => now()->subMonths(2)]);
+            PositionRequest::firstOrCreate(
+                ['user_id' => $nominee->id, 'position' => 'advisor', 'requested_by' => $nominator->id],
+                ['branch_id' => $nominee->branch_id, 'note' => 'Active volunteer for five years.'],
+            );
         }
     }
 }

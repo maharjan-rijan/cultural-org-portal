@@ -1,3 +1,4 @@
+import CalendarWidget from '@/features/calendar/CalendarWidget'
 import { Link } from 'react-router-dom'
 import { useQuery } from '@tanstack/react-query'
 import { useAuth } from '@/store/AuthContext'
@@ -77,6 +78,7 @@ export default function AdminOverviewPage() {
           </div>
         </>
       )}
+      <Panel title="Calendar" className="mt-6"><CalendarWidget compact /></Panel>
     </>
   )
 }

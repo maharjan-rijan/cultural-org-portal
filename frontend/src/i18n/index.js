@@ -19,7 +19,7 @@ const resources = {
         contact: "Contact",
         join: "Join us",
         menu: "Menu",
-        login: "Member login",
+        login: "Login",
         sub: {
           central: "Central Committee",
           provincial: "Provincial Committee",

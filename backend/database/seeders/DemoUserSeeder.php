@@ -60,11 +60,13 @@ class DemoUserSeeder extends Seeder
 
         // Ordinary members spread over the branches.
         $branchIds = Branch::pluck('id')->all();
-        User::factory()->count(20)->create()->each(function (User $u, int $i) use ($branchIds) {
+        for ($i = 0; $i < 20; $i++) {
+            $email = 'member'.($i + 1).'@example.net'; // fixed emails, so running the seeder again does not add 20 more
+            $u = User::where('email', $email)->first() ?? User::factory()->create(['email' => $email]);
             $u->forceFill(['branch_id' => $branchIds[$i % count($branchIds)], 'member_no' => 'GM-'.str_pad((string) $u->id, 4, '0', STR_PAD_LEFT),
                 'member_since' => today()->subMonths(2), 'membership_expires_at' => today()->subMonths(2)->addYear()])->save();
-            $u->assignRole('member');
-        });
+            $u->syncRoles(['member']);
+        }
 
         User::updateOrCreate(['email' => 'suspended@example.org'], ['name' => 'Demo Suspended', 'phone' => '9800000010', 'password' => 'Password@123', 'status' => 'suspended', 'email_verified_at' => now()])
             ->forceFill(['branch_id' => $kathmandu, 'member_no' => 'GM-9002', 'member_since' => today()->subYears(2), 'membership_expires_at' => today()->subYear()])->save();
