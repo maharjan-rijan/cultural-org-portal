@@ -1,6 +1,7 @@
 import { useCallback, useEffect, useId, useRef, useState } from 'react'
 import { sanitizeHtml } from '@/utils/sanitizeHtml'
 import { cx } from '@/utils/cx'
+import FieldMessage from '@/components/form/FieldMessage'
 
 const TOOLS = [
   { cmd: 'bold', label: 'Bold', text: 'B', cls: 'font-bold' },
@@ -62,7 +63,7 @@ export default function RichTextEditor({ label, value = '', onChange, error, hin
           style={{ minHeight: `${rows * 1.6}rem` }}
           className="px-3.5 py-3 outline-none [&_ul]:list-disc [&_ul]:pl-6 [&_ol]:list-decimal [&_ol]:pl-6 [&_p]:mb-2" />
       </div>
-      {error ? <p role="alert" className="text-[13px] font-semibold text-link">{error}</p> : hint && <p className="text-[13px] text-muted">{hint}</p>}
+      <FieldMessage error={error} hint={hint} />
     </div>
   )
 }

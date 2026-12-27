@@ -1,17 +1,9 @@
 import { Link } from "react-router-dom";
 import { siteConfig } from "@/config/site";
 import { cx } from "@/utils/cx";
+import { cardDate } from "@/utils/dates";
 import Logo from "@/components/layout/Logo";
 import { cardPosition } from "@/features/membership/MembershipCard";
-
-const fmt = (iso) =>
-  iso
-    ? new Date(`${iso}T00:00:00`).toLocaleDateString("en-GB", {
-        day: "2-digit",
-        month: "short",
-        year: "numeric",
-      })
-    : "-";
 
 function Row({ label, children }) {
   return (
@@ -84,7 +76,7 @@ export default function MembershipCardPortrait({ user, to = "/member" }) {
               </Row>
             </div>
             <div className="grid grid-cols-2 gap-1 mt-3">
-              <Row label="Date of birth">{fmt(user.date_of_birth)}</Row>
+              <Row label="Date of birth">{cardDate(user.date_of_birth)}</Row>
               <Row label="Phone">
                 <span translate="no">{user.phone ?? "-"}</span>
               </Row>
@@ -99,7 +91,7 @@ export default function MembershipCardPortrait({ user, to = "/member" }) {
               Valid until
             </p>
             <p className="truncate text-[10px] font-semibold leading-tight">
-              {fmt(user.membership_expires_at)}
+              {cardDate(user.membership_expires_at)}
             </p>
           </div>
           <span

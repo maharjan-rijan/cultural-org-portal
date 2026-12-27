@@ -107,6 +107,12 @@ export const navSections = [
         icon: "content",
         permission: "downloads.manage",
       },
+      {
+        label: "Membership form",
+        to: "/admin/membership-form",
+        icon: "clipboard",
+        permission: "membership-form.manage",
+      },
     ],
   },
   {

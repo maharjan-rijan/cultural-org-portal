@@ -1,6 +1,5 @@
 import { api } from '@/api/axios'
-
-const get = (url, params) => api.get(url, { params }).then((r) => r.data)
+import { get } from '@/api/http'
 
 export const adminApi = {
   summary: () => get('/admin/summary').then((r) => r.data),

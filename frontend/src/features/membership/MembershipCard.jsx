@@ -1,17 +1,9 @@
 import { siteConfig } from "@/config/site";
 import { ROLE_LABELS, STAFF_ROLES } from "@/config/permissions";
 import { cx } from "@/utils/cx";
+import { cardDate } from "@/utils/dates";
 import Logo from "@/components/layout/Logo";
 import Button from "@/components/ui/Button";
-
-const fmt = (iso) =>
-  iso
-    ? new Date(`${iso}T00:00:00`).toLocaleDateString("en-GB", {
-        day: "2-digit",
-        month: "short",
-        year: "numeric",
-      })
-    : "-";
 
 // Card size is 3.35 x 2.13 in. On screen it is enlarged on wider screens; when printing it is exactly 3.35 x 2.13 in,
 // and the printed page is the card (choose "Save as PDF", scale 100%).
@@ -110,7 +102,7 @@ export default function MembershipCard({ user, showPrint = true }) {
                 </Field>
               </div>
               <div className="grid grid-cols-2 gap-1 mt-3">
-                <Field label="Date of birth">{fmt(user.date_of_birth)}</Field>
+                <Field label="Date of birth">{cardDate(user.date_of_birth)}</Field>
                 <Field label="Phone">
                   <span translate="no">{user.phone ?? "-"}</span>
                 </Field>
@@ -122,8 +114,8 @@ export default function MembershipCard({ user, showPrint = true }) {
         {/* Validity: one year */}
         <footer className="flex h-[26px] shrink-0 items-center justify-between gap-2 border-t border-line bg-soft px-2">
           <dl className="flex gap-4">
-            <Field label="Valid from">{fmt(user.member_since)}</Field>
-            <Field label="Expires on">{fmt(user.membership_expires_at)}</Field>
+            <Field label="Valid from">{cardDate(user.member_since)}</Field>
+            <Field label="Expires on">{cardDate(user.membership_expires_at)}</Field>
           </dl>
           <span
             className={cx(

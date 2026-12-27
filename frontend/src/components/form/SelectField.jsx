@@ -2,6 +2,7 @@ import { Label, Listbox, ListboxButton, ListboxOption, ListboxOptions } from '@h
 import Icon from '@/components/ui/Icon'
 import { cx } from '@/utils/cx'
 import { inputCls } from '@/components/form/styles'
+import FieldMessage from '@/components/form/FieldMessage'
 
 const EMPTY = [{ value: '', label: '-' }]
 
@@ -27,7 +28,7 @@ export default function SelectField({ label, value, onChange, options, className
             ))}
           </ListboxOptions>
         </div>
-        {error ? <p role="alert" className="text-[13px] font-semibold text-link">{error}</p> : hint && <p className="text-[13px] text-muted">{hint}</p>}
+        <FieldMessage error={error} hint={hint} />
       </div>
     </Listbox>
   )

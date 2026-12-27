@@ -1,4 +1,5 @@
 import { forwardRef, useId } from 'react'
+import FieldMessage from '@/components/form/FieldMessage'
 
 const CheckboxField = forwardRef(function CheckboxField({ children, error, ...props }, ref) {
   const id = useId()
@@ -15,7 +16,7 @@ const CheckboxField = forwardRef(function CheckboxField({ children, error, ...pr
         />
         <span>{children}</span>
       </label>
-      {error && <p role="alert" className="text-[13px] font-semibold text-link">{error}</p>}
+      <FieldMessage error={error} />
     </div>
   )
 })

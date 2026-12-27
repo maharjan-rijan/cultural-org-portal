@@ -2,6 +2,17 @@
 
 namespace App\Support;
 
+/**
+ * The organization charter as roles and permissions. Mirrors src/config/permissions.js in the React app.
+ * The API is the real security boundary. super-admin always passes (see Gate::before).
+ * Branch rules (a branch officer only sees their own branch) are applied separately by App\Support\Access.
+ *
+ *   System ........ super-admin, admin
+ *   Central committee (see every branch): chairperson, vice-chairperson, general-secretary, secretary,
+ *                   treasurer, executive-member
+ *   Branch committee (own branch only):   branch-chairperson, branch-secretary, branch-treasurer, membership-officer
+ *   Everyone else . member
+ */
 final class Permissions
 {
     public const SYSTEM_ROLES = ['super-admin', 'admin'];
@@ -11,18 +22,9 @@ final class Permissions
     public const BRANCH_ROLES = ['branch-chairperson', 'branch-secretary', 'branch-treasurer', 'membership-officer'];
 
     public const STAFF_ROLES = [
-        'super-admin',
-        'admin',
-        'chairperson',
-        'vice-chairperson',
-        'general-secretary',
-        'secretary',
-        'treasurer',
-        'executive-member',
-        'branch-chairperson',
-        'branch-secretary',
-        'branch-treasurer',
-        'membership-officer',
+        'super-admin', 'admin',
+        'chairperson', 'vice-chairperson', 'general-secretary', 'secretary', 'treasurer', 'executive-member',
+        'branch-chairperson', 'branch-secretary', 'branch-treasurer', 'membership-officer',
     ];
 
     /** Every role the system knows, staff first. */
@@ -30,19 +32,11 @@ final class Permissions
 
     /** Display names (the React app has the same list in src/config/permissions.js). */
     public const LABELS = [
-        'super-admin' => 'Super admin',
-        'admin' => 'Admin',
-        'chairperson' => 'Chairperson',
-        'vice-chairperson' => 'Vice-chairperson',
-        'general-secretary' => 'General secretary',
-        'secretary' => 'Secretary',
-        'treasurer' => 'Treasurer',
-        'executive-member' => 'Executive member',
-        'branch-chairperson' => 'Branch chairperson',
-        'branch-secretary' => 'Branch secretary',
-        'branch-treasurer' => 'Branch treasurer',
-        'membership-officer' => 'Membership officer',
-        'member' => 'Member',
+        'super-admin' => 'Super admin', 'admin' => 'Admin',
+        'chairperson' => 'Chairperson', 'vice-chairperson' => 'Vice-chairperson', 'general-secretary' => 'General secretary',
+        'secretary' => 'Secretary', 'treasurer' => 'Treasurer', 'executive-member' => 'Executive member',
+        'branch-chairperson' => 'Branch chairperson', 'branch-secretary' => 'Branch secretary', 'branch-treasurer' => 'Branch treasurer',
+        'membership-officer' => 'Membership officer', 'member' => 'Member',
     ];
 
     /** @return array<string, string[]> */
@@ -81,6 +75,7 @@ final class Permissions
             // About us page text. Nobody is listed on purpose: only the super admin passes.
             'about.manage'         => [],
 
+            'membership-form.manage' => ['chairperson'], // open / close the public membership form (super admin always passes)
             'privacy.manage'       => ['admin'],        // privacy policy text (super admin always passes)
             'downloads.manage'     => ['secretary'],    // PDF forms for the public Downloads page: central committee secretary (not the branch secretary)
 
@@ -103,6 +98,6 @@ final class Permissions
             return array_keys(self::map());
         }
 
-        return array_keys(array_filter(self::map(), fn(array $allowed) => array_intersect($allowed, $roles) !== []));
+        return array_keys(array_filter(self::map(), fn (array $allowed) => array_intersect($allowed, $roles) !== []));
     }
 }

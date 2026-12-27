@@ -4,8 +4,8 @@ namespace Tests\Feature;
 
 use App\Mail\TwoFactorCodeMail;
 use App\Models\Branch;
+use App\Models\ContentItem;
 use App\Models\User;
-use App\Support\Permissions;
 use App\Support\Rbac;
 use Database\Seeders\RoleSeeder;
 use Illuminate\Foundation\Testing\RefreshDatabase;
@@ -81,7 +81,7 @@ class RbacAndTwoFactorTest extends TestCase
 
     public function test_every_role_has_a_responsibility_text_and_every_matrix_module_is_known(): void
     {
-        foreach (Permissions::ROLES as $role) {
+        foreach (\App\Support\Permissions::ROLES as $role) {
             $this->assertArrayHasKey($role, Rbac::RESPONSIBILITIES);
             $this->assertArrayHasKey($role, Rbac::ASSIGN);
         }
@@ -138,10 +138,15 @@ class RbacAndTwoFactorTest extends TestCase
         $this->postJson('/api/v1/auth/two-factor/verify', ['code' => $code], $h)->assertOk()->assertJsonPath('passed', true);
         $this->getJson('/api/v1/admin/ping', $h)->assertOk();
 
-        // A new login (new token) asks again.
+        // Only the first login asks: a later login (new token) goes straight in.
+        $this->assertNotNull($staff->fresh()->two_factor_confirmed_at);
         $other = $staff->createToken('t2')->plainTextToken;
-        $this->getJson('/api/v1/admin/ping', ['Authorization' => "Bearer {$other}"])->assertForbidden();
-        $this->assertTrue(Cache::has('two-factor:ok:'.explode('|', $token)[0]));
+        $this->getJson('/api/v1/admin/ping', ['Authorization' => "Bearer {$other}"])->assertOk();
+
+        // Until it is reset (for example after an email change), then the next login asks again.
+        \App\Support\TwoFactor::reset($staff);
+        $third = $staff->createToken('t3')->plainTextToken;
+        $this->getJson('/api/v1/admin/ping', ['Authorization' => "Bearer {$third}"])->assertForbidden();
 
         // A plain member is never asked.
         $member = $this->user('member');

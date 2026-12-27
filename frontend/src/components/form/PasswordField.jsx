@@ -3,6 +3,7 @@ import { Description, Field, Input, Label } from '@headlessui/react'
 import { cx } from '@/utils/cx'
 import Icon from '@/components/ui/Icon'
 import { inputCls } from '@/components/form/styles'
+import FieldMessage from '@/components/form/FieldMessage'
 
 /** Password input with show/hide button. `labelAction` renders on the label row (e.g. "Forgot password?"). */
 const PasswordField = forwardRef(function PasswordField({ label, error, hint, labelAction, className, ...props }, ref) {
@@ -25,11 +26,7 @@ const PasswordField = forwardRef(function PasswordField({ label, error, hint, la
           <Icon name={show ? 'eyeOff' : 'eye'} size={20} />
         </button>
       </div>
-      {error ? (
-        <Description role="alert" className="text-[13px] font-semibold text-link">{error}</Description>
-      ) : (
-        hint && <Description className="text-[13px] text-muted">{hint}</Description>
-      )}
+      <FieldMessage as={Description} error={error} hint={hint} />
     </Field>
   )
 })

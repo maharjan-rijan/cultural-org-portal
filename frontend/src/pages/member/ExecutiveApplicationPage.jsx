@@ -6,8 +6,8 @@ import DashHeader from '@/components/dashboard/DashHeader'
 import Panel from '@/components/dashboard/Panel'
 import StatusBadge from '@/components/dashboard/StatusBadge'
 import Button from '@/components/ui/Button'
+import { dateTime } from '@/utils/dates'
 
-const when = (iso) => (iso ? new Date(iso).toLocaleString('en-GB', { dateStyle: 'medium', timeStyle: 'short' }) : null)
 
 function Row({ label, children }) {
   if (!children) return null
@@ -52,7 +52,7 @@ export default function ExecutiveApplicationPage() {
                 </div>
                 <Row label="Proposed position">{a.position}</Row>
                 <Row label="Committee level">{a.committee_level}</Row>
-                <Row label="Submitted">{when(a.submitted_at)}</Row>
+                <Row label="Submitted">{dateTime(a.submitted_at)}</Row>
               </dl>
 
               {a.status === 'pending' && <p className="mt-4 text-muted">The secretary has been told. You will get an email with the interview date and time.</p>}
@@ -61,7 +61,7 @@ export default function ExecutiveApplicationPage() {
                 <div className="mt-4 rounded-xl bg-soft p-4">
                   <h3 className="mb-2 font-head text-lg font-bold">Your interview</h3>
                   <dl className="grid gap-3 sm:grid-cols-2">
-                    <Row label="When">{when(a.interview_at)}</Row>
+                    <Row label="When">{dateTime(a.interview_at)}</Row>
                     <Row label="Where">{a.interview_venue}</Row>
                     <Row label="Note">{a.interview_note}</Row>
                   </dl>

@@ -24,6 +24,7 @@ use App\Http\Controllers\Api\Auth\AuthController;
 use App\Http\Controllers\Api\Auth\EmailVerificationController;
 use App\Http\Controllers\Api\Auth\PasswordResetController;
 use App\Http\Controllers\Api\Auth\TwoFactorController;
+use App\Http\Middleware\EnsureMembershipFormOpen;
 use App\Http\Middleware\RequireTwoFactor;
 use App\Http\Controllers\Api\Member\ExecutiveApplicationController;
 use App\Http\Controllers\Api\Member\NotificationController;
@@ -34,8 +35,15 @@ use App\Http\Controllers\Api\Site\ContentController;
 use App\Http\Controllers\Api\Site\CommitteeController;
 use App\Http\Controllers\Api\Site\PositionDirectoryController;
 use App\Http\Controllers\Api\Site\MembershipApplicationController;
+use App\Http\Controllers\Api\Site\MembershipFormController;
+use App\Http\Controllers\Api\Admin\MembershipFormController as AdminMembershipFormController;
 use Illuminate\Support\Facades\Route;
 
+// Every URL below starts with /api/v1  (for example POST /api/v1/auth/login).
+// Access rules live in app/Support/Permissions.php and are checked with  ->middleware('can:<permission>').
+//
+// This file only contains routes whose controllers exist today.
+// Planned sections (content, member area, applications, payments...) are listed at the bottom as comments.
 Route::prefix('v1')->group(function () {
 
     /* ===================================================================== 1. PUBLIC */
@@ -56,10 +64,13 @@ Route::prefix('v1')->group(function () {
     });
     Route::post('contact', [ContactController::class, 'store'])->middleware('throttle:5,10')->name('contact.store');
     Route::get('verify/{memberNo}', [VerifyController::class, 'show'])->middleware('throttle:30,1')->name('verify.show');   // public membership check
-    Route::post('membership/applications', [MembershipApplicationController::class, 'store'])->middleware('throttle:5,10')->name('membership.apply');
+    Route::get('membership/form-status', [MembershipFormController::class, 'show'])->name('membership.form-status');
+    Route::post('membership/applications', [MembershipApplicationController::class, 'store'])->middleware([EnsureMembershipFormOpen::class, 'throttle:5,10'])->name('membership.apply');
 
     /* ---------------------------------------------------------------- Auth (guest) */
     Route::prefix('auth')->name('auth.')->group(function () {
+        // Self-registration is switched off for now: people apply with the membership form instead.
+        // Route::post('register', [AuthController::class, 'register'])->middleware('throttle:register')->name('register');
         Route::post('login', [AuthController::class, 'login'])->middleware('throttle:login')->name('login');
 
         Route::post('email/resend', [EmailVerificationController::class, 'resend'])->middleware('throttle:auth-mail')->name('email.resend');
@@ -189,6 +200,8 @@ Route::prefix('v1')->group(function () {
             Route::delete('messages/{message}', [MessageController::class, 'destroy'])->middleware('can:messages.delete')->name('messages.destroy');
 
             /* ------------------------------------ Privacy policy: admin and super admin */
+            Route::get('membership-form', [AdminMembershipFormController::class, 'show'])->middleware('can:membership-form.manage')->name('membership-form.show');
+            Route::put('membership-form', [AdminMembershipFormController::class, 'update'])->middleware('can:membership-form.manage')->name('membership-form.update');
             Route::put('privacy', [PrivacyController::class, 'update'])->middleware('can:privacy.manage')->name('privacy.update');
 
             /* ------------------------------------ PDF forms: secretary of the central committee and super admin */

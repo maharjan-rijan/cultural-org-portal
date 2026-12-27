@@ -6,7 +6,7 @@ use App\Support\TwoFactor;
 use Closure;
 use Illuminate\Http\Request;
 
-/** Office roles must enter the emailed code once per login before the dashboard API answers. */
+/** Office roles must have entered the emailed code (the first time they log in) before the dashboard API answers. */
 class RequireTwoFactor
 {
     public function handle(Request $request, Closure $next)
