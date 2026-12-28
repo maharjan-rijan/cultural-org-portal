@@ -78,7 +78,11 @@ export default function MemberOverviewPage() {
           </Button>
         </Panel>
       )}
-      <Panel title="Calendar" className="mt-6"><CalendarWidget compact /></Panel>
+      <div className="flex flex-col gap-6 mt-6">
+        <Panel title="Calender">
+          <CalendarWidget />
+        </Panel>
+      </div>
     </>
   );
 }

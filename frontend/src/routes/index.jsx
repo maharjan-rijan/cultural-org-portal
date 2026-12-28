@@ -119,14 +119,8 @@ const accountRoutes = [
   {
     element: <RequirePlainMember />,
     children: [
-      {
-        path: "/membership/apply/executive",
-        element: <MembershipApplyPage type="executive" />,
-      },
-      {
-        path: "/member/executive-application",
-        element: <ExecutiveApplicationPage />,
-      },
+      { path: "/membership/apply/executive", element: <MembershipApplyPage type="executive" /> },
+      { path: "/member/executive-application", element: <ExecutiveApplicationPage /> },
     ],
   },
 ];
@@ -137,46 +131,23 @@ const adminRoutes = [
 
   // Applications and members
   guarded("applications.review", "/admin/applications", <ApplicationsPage />),
-  guarded(
-    "executive-applications.review",
-    "/admin/executive-applications",
-    <ExecutiveApplicationsPage />,
-  ),
+  guarded("executive-applications.review", "/admin/executive-applications", <ExecutiveApplicationsPage />),
   guarded("members.view", "/admin/members", <MembersAdminPage />),
   guarded("positions.review", "/admin/positions", <PositionsPage />),
   guarded("branch.update", "/admin/branch", <MyBranchPage />),
 
   // Culture, News, Gallery: super admin, secretary, branch secretary
-  {
-    path: "/admin/content",
-    element: <Navigate to="/admin/content/culture" replace />,
-  },
-  guarded(
-    "content.manage",
-    "/admin/content/culture",
-    <ContentManagerPage key="culture" type="culture" />,
-  ),
-  guarded(
-    "content.manage",
-    "/admin/content/news",
-    <ContentManagerPage key="news" type="news" />,
-  ),
-  guarded(
-    "content.manage",
-    "/admin/content/gallery",
-    <ContentManagerPage key="gallery" type="gallery" />,
-  ),
+  { path: "/admin/content", element: <Navigate to="/admin/content/culture" replace /> },
+  guarded("content.manage", "/admin/content/culture", <ContentManagerPage key="culture" type="culture" />),
+  guarded("content.manage", "/admin/content/news", <ContentManagerPage key="news" type="news" />),
+  guarded("content.manage", "/admin/content/gallery", <ContentManagerPage key="gallery" type="gallery" />),
 
   // Website pages and settings
   guarded("about.manage", "/admin/about", <AboutAdminPage />),
   guarded("messages.read", "/admin/messages", <MessagesPage />),
   guarded("downloads.manage", "/admin/downloads", <DownloadsAdminPage />),
   guarded("privacy.manage", "/admin/privacy", <PrivacyAdminPage />),
-  guarded(
-    "membership-form.manage",
-    "/admin/membership-form",
-    <MembershipFormAdminPage />,
-  ), // chairperson, super admin
+  guarded("membership-form.manage", "/admin/membership-form", <MembershipFormAdminPage />), // chairperson, super admin
 
   // Users and roles
   guarded("users.manage", "/admin/users", <UsersRolesPage />),

@@ -24,7 +24,8 @@ export function printSheet(node, title) {
     <style>html,body{margin:0;background:#fff}@page{size:A4;margin:0}</style></head><body>${node.outerHTML}</body></html>`)
   w.document.close()
   const done = () => { w.focus(); w.print() }
-  const waits = [...w.document.images].map((img) => (img.complete ? null : new Promise((r) => { img.onload = img.onerror = r })))
+  const fonts = w.document.fonts?.ready ?? Promise.resolve()
+  const waits = [fonts, ...[...w.document.images].map((img) => (img.complete ? null : new Promise((r) => { img.onload = img.onerror = r })))]
   Promise.all(waits).then(done)
   return true
 }

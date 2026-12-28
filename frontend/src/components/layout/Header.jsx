@@ -14,7 +14,7 @@ import { cx } from "@/utils/cx";
 import Container from "@/components/common/Container";
 import Button from "@/components/ui/Button";
 import Icon from "@/components/ui/Icon";
-import Logo from "@/components/layout/Logo";
+import HeaderLogo from "@/components/layout/HeaderLogo";
 import { useJoinLink } from "@/hooks/useJoinLink";
 import headerBg from "@/assets/image/header-bg.webp";
 import headerBgSmall from "@/assets/image/header-bg-sm.webp";
@@ -97,45 +97,44 @@ export default function Header() {
               className="absolute inset-0 -z-10 bg-linear-to-b from-black/60 via-black/30 to-black/10"
             />
 
-            <Container className="grid items-center gap-4 py-4 text-white lg:grid-cols-[170px_1fr_170px] lg:py-7">
-              <Link
-                to="/"
-                className="flex items-center gap-3 lg:justify-self-start"
-              >
-                <Logo size={64} light />
+            <Container className="grid grid-cols-[auto_1fr_auto] items-center gap-3 py-4 text-white sm:gap-5 lg:py-7">
+              <Link to="/" aria-label={siteConfig.name} className="justify-self-start">
+                <HeaderLogo side="left" />
+              </Link>
+
+              {/* Phone and tablet: short name. Desktop: the full masthead. */}
+              <div className="flex flex-col items-center gap-1.5 text-center">
                 <span className="flex flex-col leading-tight lg:hidden">
-                  <span className="font-head text-lg font-bold drop-shadow">
+                  <span className="font-head text-base font-bold drop-shadow sm:text-xl">
                     {siteConfig.name}
                   </span>
                   <span className="text-[11px] uppercase tracking-[.08em] text-white/85">
                     {siteConfig.tagline}
                   </span>
                 </span>
+
+                <div className="hidden flex-col items-center gap-1.5 lg:flex">
+                  <span className="rounded-full border border-white/40 bg-white/15 px-6 py-1 text-sm font-bold backdrop-blur">
+                    {siteConfig.tagline}
+                  </span>
+                  <p className="max-w-[640px] font-deva text-[15px] font-semibold leading-snug text-white/95 drop-shadow">
+                    {siteConfig.motto}
+                  </p>
+                  <p className="font-ranjana text-[clamp(38px,4.8vw,60px)] leading-tight text-red-500 drop-shadow-[0_2px_6px_rgba(0,0,0,.55)]">
+                    {siteConfig.nameNative}
+                  </p>
+                  <p className="font-head text-xl font-bold uppercase tracking-[.2em] drop-shadow">
+                    {siteConfig.name}
+                  </p>
+                  <p className="text-sm text-white/90 drop-shadow">
+                    {siteConfig.subtitle}
+                  </p>
+                </div>
+              </div>
+
+              <Link to="/" aria-label={siteConfig.name} tabIndex={-1} className="justify-self-end">
+                <HeaderLogo side="right" />
               </Link>
-
-              <div className="hidden flex-col items-center gap-1.5 text-center lg:flex">
-                <span className="rounded-full border border-white/40 bg-white/15 px-6 py-1 text-sm font-bold backdrop-blur">
-                  {siteConfig.tagline}
-                </span>
-                <p className="max-w-[640px] font-deva text-[15px] font-semibold leading-snug text-white/95 drop-shadow">
-                  {siteConfig.motto}
-                </p>
-                <p className="font-ranjana text-[clamp(38px,4.8vw,60px)] leading-tight text-red-500 drop-shadow-[0_2px_6px_rgba(0,0,0,.55)]">
-                  {siteConfig.nameNative}
-                </p>
-                <p className="font-head text-xl font-bold uppercase tracking-[.2em] drop-shadow">
-                  {siteConfig.name}
-                </p>
-                <p className="text-sm text-white/90 drop-shadow">
-                  {siteConfig.subtitle}
-                </p>
-              </div>
-
-              <div className="hidden flex-col items-end gap-3 text-right lg:flex">
-                
-                {/* Replace with the organization's seal / emblem image */}
-                <Logo size={64} light />
-              </div>
             </Container>
           </header>
 

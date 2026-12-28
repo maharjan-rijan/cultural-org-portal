@@ -1,20 +1,27 @@
+import ranjanaFont from '@/assets/fonts/NithyaRanjanaDU-Regular.otf'
+
 // Look of the printed application form (A4). Used on screen and in the print / PDF window, so both are identical.
+// The Ranjana font is loaded here too, because the print window does not have the site's CSS.
+const ranjanaUrl = typeof window === 'undefined' ? ranjanaFont : new URL(ranjanaFont, window.location.href).href
+
 export const sheetCss = `
+@font-face{font-family:"SheetRanjana";src:url("${ranjanaUrl}") format("opentype");font-display:block}
 .sheet{box-sizing:border-box;width:210mm;min-height:297mm;margin:0 auto;padding:10mm 12mm 14mm;background:#fff;color:#111;
   font:12.5px/1.45 "Noto Sans Devanagari","Mukta","Segoe UI",system-ui,sans-serif;position:relative}
 .sheet *{box-sizing:border-box}
 .sheet .head{display:flex;align-items:center;justify-content:space-between;gap:6mm}
 .sheet .head img{width:26mm;height:26mm;object-fit:contain;border-radius:50%;flex:none}
 .sheet .org{text-align:center;flex:1}
-.sheet .org .np{color:#d1131b;font-weight:800;font-size:19px;line-height:1.25}
-.sheet .org .en{font-weight:700;font-size:15px;line-height:1.3;margin-top:1mm}
-.sheet .org .sub{font-size:14px;margin-top:1mm}
+.sheet .org .ran{font-family:"SheetRanjana","Nithya Ranjana DU","Noto Serif Devanagari",serif;color:#e0141c;font-size:31px;line-height:1.15;font-weight:400}
+.sheet .org .np{font-weight:800;font-size:19px;line-height:1.3;margin-top:1.5mm}
+.sheet .org .sub{font-weight:800;font-size:19px;line-height:1.3}
+.sheet .org .place{font-size:15px;margin-top:1mm}
 .sheet .titlebar{position:relative;min-height:46mm;margin-top:4mm}
 .sheet .title{text-align:center;padding-top:9mm;padding-right:40mm;padding-left:0}
-.sheet .title .np{font-weight:700;font-size:18px}
+.sheet .title .np{font-weight:700;font-size:20px}
 .sheet .title .en{font:700 17px/1.3 Georgia,"Times New Roman",serif;margin-top:2mm}
-.sheet .photo{position:absolute;right:0;top:0;width:36mm;height:44mm;border:2px solid #111;display:flex;align-items:center;justify-content:center;
-  font-weight:800;font-size:18px;overflow:hidden;background:#fff}
+.sheet .photo{position:absolute;right:0;top:0;width:36mm;height:44mm;border:3px solid #111;display:flex;align-items:center;justify-content:center;
+  font-weight:800;font-size:22px;overflow:hidden;background:#fff}
 .sheet .photo img{width:100%;height:100%;object-fit:cover;display:block}
 .sheet hr{border:0;border-top:1.5px solid #888;margin:2mm 0 0}
 .sheet h2{font-size:14px;font-weight:700;margin:5mm 0 1.5mm;padding-bottom:1mm;border-bottom:1px solid #999}

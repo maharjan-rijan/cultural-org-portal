@@ -1,5 +1,5 @@
-import organizationLogo from "@/assets/image/organization_emblem.png";
-export default function Logo({ size = 48, light = false }) {
+import organizationLogo from "@/assets/image/organization.png";
+export default function Logo({ size = 64, light = false }) {
   return (
    <img
       src={organizationLogo}

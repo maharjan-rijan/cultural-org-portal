@@ -1,6 +1,7 @@
 import { useRef } from 'react'
 import Button from '@/components/ui/Button'
 import ApplicationSheet from '@/features/forms/ApplicationSheet'
+import SheetPreview from '@/features/forms/SheetPreview'
 import { printSheet } from '@/features/forms/reviewUtils'
 
 export default function ApplicationSuccess({ reference, email, type = 'general', sheet }) {
@@ -24,9 +25,9 @@ export default function ApplicationSuccess({ reference, email, type = 'general',
       {reference && <p>Reference number: <strong className="font-head text-lg">{reference}</strong></p>}
       {sheet && (
         <div className="flex flex-col gap-3">
-          <div className="overflow-x-auto rounded-xl border border-line bg-surface p-2 sm:p-4">
+          <SheetPreview>
             <ApplicationSheet ref={ref} {...sheet} appNo={reference} sealLabel={executive ? 'Central Office Seal' : 'Branch Office Seal'} />
-          </div>
+          </SheetPreview>
           <div><Button size="md" variant="outline" onClick={() => printSheet(ref.current, sheet.form.title)}>Download PDF</Button></div>
         </div>
       )}

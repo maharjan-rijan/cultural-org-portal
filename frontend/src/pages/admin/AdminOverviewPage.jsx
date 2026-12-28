@@ -11,6 +11,7 @@ import BarChart from "@/components/dashboard/BarChart";
 import DataTable from "@/components/dashboard/DataTable";
 import StatusBadge from "@/components/dashboard/StatusBadge";
 import MembershipCardPortrait from "@/features/membership/MembershipCardPortrait";
+import Section from "@/components/common/Section";
 
 const quick = [
   {
@@ -95,7 +96,7 @@ export default function AdminOverviewPage() {
           {errorText(error)}
         </p>
       )}
-      
+
       {data && (
         <>
           {cards.length > 0 && (
@@ -105,11 +106,13 @@ export default function AdminOverviewPage() {
               ))}
             </div>
           )}
-<Panel title="Calendar" className="mt-6">
-        <CalendarWidget compact />
-      </Panel>
+          <div className="flex flex-col gap-6">
+            <Panel title="Calender">
+              <CalendarWidget />
+            </Panel>
+          </div>
           {/* Row 1: portrait ID card (links to the Membership page) next to Quick actions */}
-          <div className="mb-6 grid items-start gap-6 md:grid-cols-[auto_1fr]">
+          <div className="mb-6 mt-6 grid items-start gap-6 md:grid-cols-[auto_1fr]">
             {user?.member_no && <MembershipCardPortrait user={user} />}
             <Panel title="Quick actions">
               {actions.length ? (
