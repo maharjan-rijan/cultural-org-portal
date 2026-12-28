@@ -105,6 +105,38 @@ class ApprovalFlowTest extends TestCase
         $this->getJson('/api/v1/admin/members')->assertOk()->assertJsonCount(1, 'data');
     }
 
+    public function test_branch_secretary_reviews_interviews_and_decides_only_for_their_own_branch(): void
+    {
+        Notification::fake();
+        $mine = $this->application($this->ktm);
+        $other = $this->application($this->pkr, 'b@example.com');
+
+        Sanctum::actingAs($this->staff('branch-secretary', $this->ktm));
+
+        $this->getJson('/api/v1/admin/applications')->assertOk()->assertJsonCount(1, 'data')->assertJsonPath('data.0.id', $mine->id);
+        $this->postJson("/api/v1/admin/applications/{$mine->id}/interview", $this->interviewPayload())->assertOk();
+        $this->postJson("/api/v1/admin/applications/{$mine->id}/decision", ['decision' => 'rejected', 'reason' => 'Incomplete documents'])->assertOk();
+        $this->postJson("/api/v1/admin/applications/{$other->id}/decision", ['decision' => 'approved'])->assertForbidden();
+    }
+
+    public function test_a_new_application_notifies_the_secretary_of_the_chosen_branch(): void
+    {
+        Notification::fake();
+        $ktmSecretary = $this->staff('branch-secretary', $this->ktm);
+        $pkrSecretary = $this->staff('branch-secretary', $this->pkr);
+        $officer = $this->staff('membership-officer', $this->ktm);
+
+        $app = $this->application($this->ktm);
+        $controller = new \App\Http\Controllers\Api\V1\Site\MembershipApplicationController();
+        $method = new \ReflectionMethod($controller, 'notify');
+        $method->setAccessible(true);
+        $method->invoke($controller, $app->load('branch'));
+
+        Notification::assertSentTo($ktmSecretary, NewApplicationReceived::class);
+        Notification::assertNotSentTo($pkrSecretary, NewApplicationReceived::class);
+        Notification::assertNotSentTo($officer, NewApplicationReceived::class);
+    }
+
     public function test_admin_sees_every_branch_but_cannot_schedule_or_decide(): void
     {
         $app = $this->application($this->ktm);

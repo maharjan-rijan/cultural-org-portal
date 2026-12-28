@@ -197,8 +197,15 @@ export default function DynamicForm({
     () => form.sections.flatMap((s) => s.fields).filter((x) => x.disabledWhen),
     [form],
   );
+  // A field with sameAs: { flag, source } copies another field and is locked while the checkbox `flag` is ticked
+  // (Current address = Permanent address). Untick it and the person can type their own.
+  const sameRules = useMemo(
+    () => form.sections.flatMap((s) => s.fields).filter((x) => x.sameAs),
+    [form],
+  );
   const isOff = (f) =>
-    !!f.disabledWhen && watch(f.disabledWhen.field) === f.disabledWhen.value;
+    (!!f.disabledWhen && watch(f.disabledWhen.field) === f.disabledWhen.value) ||
+    (!!f.sameAs && !!watch(f.sameAs.flag));
   const ruleTriggers = switchRules
     .map((x) => watch(x.disabledWhen.field))
     .join("|");
@@ -208,6 +215,16 @@ export default function DynamicForm({
         setValue(x.name, "", { shouldValidate: false });
     });
   }, [ruleTriggers]); // eslint-disable-line react-hooks/exhaustive-deps
+
+  const sameKey = sameRules
+    .map((x) => `${watch(x.sameAs.flag)}|${watch(x.sameAs.source)}`)
+    .join("~");
+  useEffect(() => {
+    sameRules.forEach((x) => {
+      if (getValues(x.sameAs.flag))
+        setValue(x.name, getValues(x.sameAs.source) ?? "", { shouldValidate: true });
+    });
+  }, [sameKey]); // eslint-disable-line react-hooks/exhaustive-deps
 
   const geoParents = {
     province: watch("province"),
@@ -239,6 +256,20 @@ export default function DynamicForm({
     onError: (err) => {
       setPending(null);
       applyServerErrors(err, setError);
+      // The Review page has no inputs, so take the person to the first step with a server message and say so at the top.
+      const bad = Object.keys(err?.response?.data?.errors ?? {});
+      const i = form.sections.findIndex((s) => fieldsOf(s).some((f) => bad.includes(f.name)));
+      if (i >= 0) setStep(i);
+      if (err?.response?.status === 422)
+        setError("root.server", {
+          type: "server",
+          message: bad.length
+            ? "Please correct the highlighted fields. " + (err.response.data.errors[bad[0]]?.[0] ?? "")
+            : err.response.data?.message ?? "Please check your answers.",
+        });
+      else if (err?.response?.status === 429)
+        setError("root.server", { type: "server", message: "Too many attempts. Please wait a few minutes and try again." });
+      requestAnimationFrame(() => top.current?.scrollIntoView?.({ behavior: "smooth", block: "start" }));
     },
   });
 
@@ -251,6 +282,12 @@ export default function DynamicForm({
       fieldsOf(s).some((f) => errs[f.name]),
     );
     if (i >= 0) setStep(i); // go to the first step that still has a problem
+    else
+      setError("root.server", {
+        type: "validation",
+        message: "Some answers are missing or invalid: " + Object.keys(errs).join(", "),
+      });
+    requestAnimationFrame(() => top.current?.scrollIntoView?.({ behavior: "smooth", block: "start" }));
   });
 
   // District, then branch (only that district's branches), then level (only the municipalities of the branch's district).

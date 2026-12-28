@@ -46,11 +46,11 @@ final class Permissions
             'admin.access'         => self::STAFF_ROLES,
             'member.access'        => ['member', ...self::STAFF_ROLES],
 
-            // General membership applications. The membership officer of the chosen branch schedules the
-            // interview and approves / rejects (so may the branch chairperson). Others only review.
+            // General membership applications. The secretary of the chosen branch reviews, schedules the
+            // interview and approves / rejects (so may the branch chairperson and membership officer). Others only review.
             'applications.review'   => ['admin', 'chairperson', 'general-secretary', 'branch-chairperson', 'branch-secretary', 'membership-officer'],
             'applications.schedule' => ['branch-chairperson', 'branch-secretary', 'membership-officer'],
-            'applications.decide'   => ['branch-chairperson', 'membership-officer'],
+            'applications.decide'   => ['branch-chairperson', 'branch-secretary', 'membership-officer'],
 
             // Member list: the central committee sees everyone, a branch committee only their branch.
             'members.view'         => ['admin', ...self::CENTRAL_ROLES, ...self::BRANCH_ROLES],

@@ -132,7 +132,13 @@ export const forms = {
           ...place,
           f("tole", "टोल/समुदाय / Tole or community"),
           f("address_perm", "स्थायी ठेगाना / Permanent address", R),
-          f("address_curr", "हालको ठेगाना / Current address", R),
+          f("same_address", "हालको ठेगाना स्थायी ठेगाना जस्तै छ / Same as permanent address", {
+            type: "checkbox",
+          }),
+          f("address_curr", "हालको ठेगाना / Current address", {
+            sameAs: { flag: "same_address", source: "address_perm" }, // copied from the permanent address and locked while the box is ticked
+            ...R,
+          }),
         ],
       },
       {

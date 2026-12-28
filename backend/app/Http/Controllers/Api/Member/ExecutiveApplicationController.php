@@ -72,7 +72,18 @@ class ExecutiveApplicationController extends Controller
         $application->load(['user', 'branch']);
 
         try {
-            Notification::send(User::role('secretary')->where('status', 'active')->get(), new NewExecutiveApplication($application));
+            // The secretary of the central committee decides; if there is none yet, the general secretary, chairperson and admin are told.
+            $to = User::role('secretary')->where('status', 'active')->get();
+            if ($to->isEmpty()) {
+                $to = User::role(['general-secretary', 'chairperson', 'admin', 'super-admin'])->where('status', 'active')->get();
+            }
+            foreach ($to as $person) {
+                try {
+                    $person->notify(new NewExecutiveApplication($application));
+                } catch (\Throwable $e) {
+                    report($e);
+                }
+            }
         } catch (\Throwable $e) {
             report($e); // a mail problem must never lose the application
         }

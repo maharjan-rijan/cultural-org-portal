@@ -65,7 +65,7 @@ Route::prefix('v1')->group(function () {
     Route::post('contact', [ContactController::class, 'store'])->middleware('throttle:5,10')->name('contact.store');
     Route::get('verify/{memberNo}', [VerifyController::class, 'show'])->middleware('throttle:30,1')->name('verify.show');   // public membership check
     Route::get('membership/form-status', [MembershipFormController::class, 'show'])->name('membership.form-status');
-    Route::post('membership/applications', [MembershipApplicationController::class, 'store'])->middleware([EnsureMembershipFormOpen::class, 'throttle:5,10'])->name('membership.apply');
+    Route::post('membership/applications', [MembershipApplicationController::class, 'store'])->middleware([EnsureMembershipFormOpen::class, app()->isProduction() ? 'throttle:5,10' : 'throttle:60,1'])->name('membership.apply');
 
     /* ---------------------------------------------------------------- Auth (guest) */
     Route::prefix('auth')->name('auth.')->group(function () {

@@ -18,8 +18,8 @@ export default function ApplicationSuccess({ reference, email, type = 'general',
         </p>
       ) : (
         <p className="leading-relaxed text-muted">
-          Thank you! Your application was sent to the membership officer of the branch you chose. We sent a confirmation to{' '}
-          <strong className="text-ink">{email}</strong>. The officer will schedule an interview and tell you the date and time by email.
+          Thank you! Your application was submitted successfully and sent to the secretary of the branch you chose. We sent a confirmation to{' '}
+          <strong className="text-ink">{email}</strong>. The branch secretary will review it, set an interview and tell you the date and time by email, then approve or reject it.
         </p>
       )}
       {reference && <p>Reference number: <strong className="font-head text-lg">{reference}</strong></p>}

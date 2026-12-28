@@ -20,7 +20,12 @@ final class MembershipForm
 
     public static function settings(): array
     {
-        $s = SiteSetting::read(self::KEY);
+        try {
+            $s = SiteSetting::read(self::KEY);
+        } catch (\Throwable $e) {
+            $s = []; // the site_settings table is missing (php artisan migrate not run yet): treat the form as open
+            report($e);
+        }
 
         return [
             'open' => (bool) ($s['open'] ?? true),

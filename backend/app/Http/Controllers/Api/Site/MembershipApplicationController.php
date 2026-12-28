@@ -13,7 +13,7 @@ use Illuminate\Support\Facades\Notification;
 
 class MembershipApplicationController extends Controller
 {
-    /** POST /membership/applications  (public, multipart). The application goes to the chosen branch's membership officer. */
+    /** POST /membership/applications  (public, multipart). The application goes to the chosen branch's secretary. */
     public function store(StoreApplicationRequest $request): JsonResponse
     {
         $data = $request->safe()->only(['name', 'email', 'phone', 'date_of_birth', 'province', 'branch_id', 'address', 'occupation', 'motivation']);
@@ -29,19 +29,41 @@ class MembershipApplicationController extends Controller
         return response()->json(['message' => 'Application received.', 'reference' => $application->reference], 201);
     }
 
-    /** Tell the branch's membership officers (or, if it has none, its branch chairperson) and confirm to the applicant. */
+    /**
+     * Who must see a new application: the secretary of the branch the applicant chose; if it has none, its membership officers, then its chairperson;
+     * if the branch has nobody at all, the central office (admin, chairperson, general secretary, super admin), so it is never unseen.
+     */
+    private function recipients(MembershipApplication $application)
+    {
+        foreach (['branch-secretary', 'membership-officer', 'branch-chairperson'] as $role) {
+            $users = User::role($role)->where('branch_id', $application->branch_id)->where('status', 'active')->get();
+            if ($users->isNotEmpty()) {
+                return $users;
+            }
+        }
+
+        return User::role(['admin', 'chairperson', 'general-secretary', 'super-admin'])->where('status', 'active')->get();
+    }
+
+    /** Tell the people above and confirm to the applicant. A mail problem must never lose the application. */
     private function notify(MembershipApplication $application): void
     {
         try {
-            $officers = User::role('membership-officer')->where('branch_id', $application->branch_id)->where('status', 'active')->get();
-            if ($officers->isEmpty()) {
-                $officers = User::role('branch-chairperson')->where('branch_id', $application->branch_id)->where('status', 'active')->get();
+            foreach ($this->recipients($application) as $user) {
+                try {
+                    $user->notify(new NewApplicationReceived($application));
+                } catch (\Throwable $e) {
+                    report($e);   // one bad mailbox must not stop the others
+                }
             }
+        } catch (\Throwable $e) {
+            report($e);
+        }
 
-            Notification::send($officers, new NewApplicationReceived($application));
+        try {
             Notification::route('mail', $application->email)->notify(new ApplicationReceived($application));
         } catch (\Throwable $e) {
-            report($e); // a mail problem must never lose the application
+            report($e);
         }
     }
 }
