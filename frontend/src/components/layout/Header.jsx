@@ -26,8 +26,13 @@ const linkCls = (active) =>
   );
 
 // Labels for keys the translation files may not have yet.
-const FALLBACK = { events: "Events", donate: "Donate", executiveForm: "Executive application" };
-const label = (t, path, key) => t(`${path}${key}`, { defaultValue: FALLBACK[key] });
+const FALLBACK = {
+  events: "Events",
+  donate: "Donate",
+  executiveForm: "Executive application",
+};
+const label = (t, path, key) =>
+  t(`${path}${key}`, { defaultValue: FALLBACK[key] });
 
 /** The members menu shows the form this visitor may use (see useJoinLink): general form, executive form or none. */
 function useNavItems() {
@@ -88,7 +93,7 @@ export default function Header() {
                 alt=""
                 aria-hidden="true"
                 fetchPriority="high"
-                className="absolute inset-0 -z-20 h-full w-full object-cover object-[50%_65%]"
+                className="absolute inset-0 -z-20 h-full opacity-60 w-full object-cover object-[50%_65%]"
               />
             </picture>
             {/* Dark veil keeps white text readable on the bright sunset */}
@@ -98,7 +103,11 @@ export default function Header() {
             />
 
             <Container className="grid grid-cols-[auto_1fr_auto] items-center gap-3 py-4 text-white sm:gap-5 lg:py-7">
-              <Link to="/" aria-label={siteConfig.name} className="justify-self-start">
+              <Link
+                to="/"
+                aria-label={siteConfig.name}
+                className="justify-self-start"
+              >
                 <HeaderLogo side="left" />
               </Link>
 
@@ -120,7 +129,7 @@ export default function Header() {
                   <p className="max-w-[640px] font-deva text-[15px] font-semibold leading-snug text-white/95 drop-shadow">
                     {siteConfig.motto}
                   </p>
-                  <p className="font-ranjana text-[clamp(38px,4.8vw,60px)] leading-tight text-red-500 drop-shadow-[0_2px_6px_rgba(0,0,0,.55)]">
+                  <p className="font-bold text-[clamp(38px,4.8vw,45px)] leading-tight text-red-500 drop-shadow-[0_2px_6px_rgba(0,0,0,.55)]">
                     {siteConfig.nameNative}
                   </p>
                   <p className="font-head text-xl font-bold uppercase tracking-[.2em] drop-shadow">
@@ -132,7 +141,12 @@ export default function Header() {
                 </div>
               </div>
 
-              <Link to="/" aria-label={siteConfig.name} tabIndex={-1} className="justify-self-end">
+              <Link
+                to="/"
+                aria-label={siteConfig.name}
+                tabIndex={-1}
+                className="justify-self-end"
+              >
                 <HeaderLogo side="right" />
               </Link>
             </Container>
@@ -140,108 +154,108 @@ export default function Header() {
 
           {/* Sticky nav bar: stays fixed at the top while scrolling */}
           <div className="sticky top-0 z-40 border-b border-line bg-surface shadow-sm">
-          <Container className="flex items-center justify-between py-1">
-            <span className="font-head text-lg font-bold lg:hidden">
-              {t("nav.menu")}
-            </span>
+            <Container className="flex items-center justify-between py-1">
+              <span className="font-head text-lg font-bold lg:hidden">
+                {t("nav.menu")}
+              </span>
 
-            <nav
-              aria-label="Main"
-              className="hidden flex-1 items-center justify-center gap-1 lg:flex"
-            >
-              {items.map((item) =>
-                item.children ? (
-                  <NavDropdown key={item.key} item={item} t={t} />
-                ) : (
-                  <NavLink
-                    key={item.key}
-                    to={item.to}
-                    end={item.end}
-                    className={({ isActive }) => linkCls(isActive)}
-                  >
-                    {label(t, "nav.", item.key)}
-                  </NavLink>
-                ),
-              )}
-              {join && (
-                <Button to={join.to} size="md" className="ml-2">
-                  {join.kind === "general" ? t("nav.join") : join.short}
-                </Button>
-              )}
-            </nav>
-
-            <DisclosureButton
-              aria-label={t("nav.menu")}
-              className="inline-flex min-h-11 min-w-11 items-center justify-center rounded-full border border-line lg:hidden"
-            >
-              <Icon name={open ? "close" : "menu"} />
-            </DisclosureButton>
-          </Container>
-
-          {/* Mobile panel */}
-          <DisclosurePanel
-            as="nav"
-            aria-label="Mobile"
-            className="max-h-[calc(100dvh-3.5rem)] overflow-y-auto border-t border-line lg:hidden"
-          >
-            <Container className="flex flex-col py-2">
-              {items.map((item) =>
-                item.children ? (
-                  <Disclosure
-                    key={item.key}
-                    as="div"
-                    className="border-b border-line"
-                  >
-                    <DisclosureButton className="group flex min-h-12 w-full items-center justify-between font-semibold">
+              <nav
+                aria-label="Main"
+                className="hidden flex-1 items-center justify-center gap-1 lg:flex"
+              >
+                {items.map((item) =>
+                  item.children ? (
+                    <NavDropdown key={item.key} item={item} t={t} />
+                  ) : (
+                    <NavLink
+                      key={item.key}
+                      to={item.to}
+                      end={item.end}
+                      className={({ isActive }) => linkCls(isActive)}
+                    >
                       {label(t, "nav.", item.key)}
-                      <Icon
-                        name="chevronDown"
-                        size={18}
-                        className="transition group-data-open:rotate-180"
-                      />
-                    </DisclosureButton>
-                    <DisclosurePanel className="flex flex-col pb-2 pl-4">
-                      {item.children.map((c) => (
-                        <NavLink
-                          key={c.key}
-                          to={c.to}
-                          onClick={() => close()}
-                          className={({ isActive }) =>
-                            cx(
-                              "flex min-h-11 items-center text-[15px]",
-                              isActive && "font-bold text-link",
-                            )
-                          }
-                        >
-                          {label(t, "nav.sub.", c.key)}
-                        </NavLink>
-                      ))}
-                    </DisclosurePanel>
-                  </Disclosure>
-                ) : (
-                  <NavLink
-                    key={item.key}
-                    to={item.to}
-                    end={item.end}
-                    onClick={() => close()}
-                    className={({ isActive }) =>
-                      cx(
-                        "flex min-h-12 items-center border-b border-line font-semibold",
-                        isActive && "text-link",
-                      )
-                    }
-                  >
-                    {label(t, "nav.", item.key)}
-                  </NavLink>
-                ),
-              )}
-              {join && (
-                <Button to={join.to} size="md" className="my-3">
-                  {join.kind === "general" ? t("nav.join") : join.short}
-                </Button>
-              )}
+                    </NavLink>
+                  ),
+                )}
+                {join && (
+                  <Button to={join.to} size="md" className="ml-2">
+                    {join.kind === "general" ? t("nav.join") : join.short}
+                  </Button>
+                )}
+              </nav>
+
+              <DisclosureButton
+                aria-label={t("nav.menu")}
+                className="inline-flex min-h-11 min-w-11 items-center justify-center rounded-full border border-line lg:hidden"
+              >
+                <Icon name={open ? "close" : "menu"} />
+              </DisclosureButton>
             </Container>
-          </DisclosurePanel>
+
+            {/* Mobile panel */}
+            <DisclosurePanel
+              as="nav"
+              aria-label="Mobile"
+              className="max-h-[calc(100dvh-3.5rem)] overflow-y-auto border-t border-line lg:hidden"
+            >
+              <Container className="flex flex-col py-2">
+                {items.map((item) =>
+                  item.children ? (
+                    <Disclosure
+                      key={item.key}
+                      as="div"
+                      className="border-b border-line"
+                    >
+                      <DisclosureButton className="group flex min-h-12 w-full items-center justify-between font-semibold">
+                        {label(t, "nav.", item.key)}
+                        <Icon
+                          name="chevronDown"
+                          size={18}
+                          className="transition group-data-open:rotate-180"
+                        />
+                      </DisclosureButton>
+                      <DisclosurePanel className="flex flex-col pb-2 pl-4">
+                        {item.children.map((c) => (
+                          <NavLink
+                            key={c.key}
+                            to={c.to}
+                            onClick={() => close()}
+                            className={({ isActive }) =>
+                              cx(
+                                "flex min-h-11 items-center text-[15px]",
+                                isActive && "font-bold text-link",
+                              )
+                            }
+                          >
+                            {label(t, "nav.sub.", c.key)}
+                          </NavLink>
+                        ))}
+                      </DisclosurePanel>
+                    </Disclosure>
+                  ) : (
+                    <NavLink
+                      key={item.key}
+                      to={item.to}
+                      end={item.end}
+                      onClick={() => close()}
+                      className={({ isActive }) =>
+                        cx(
+                          "flex min-h-12 items-center border-b border-line font-semibold",
+                          isActive && "text-link",
+                        )
+                      }
+                    >
+                      {label(t, "nav.", item.key)}
+                    </NavLink>
+                  ),
+                )}
+                {join && (
+                  <Button to={join.to} size="md" className="my-3">
+                    {join.kind === "general" ? t("nav.join") : join.short}
+                  </Button>
+                )}
+              </Container>
+            </DisclosurePanel>
           </div>
         </>
       )}

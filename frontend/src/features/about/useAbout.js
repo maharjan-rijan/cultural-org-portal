@@ -13,38 +13,50 @@ export const ABOUT_SECTIONS = [
   { key: 'cta', title: 'Closing message' },
 ]
 
+const isObj = (v) => v != null && typeof v === 'object' && !Array.isArray(v)
+const num = (n) => Number(n).toLocaleString()
+
+/** The "Founded" entry: the one fact the super admin edits. Older saves held three facts; the founded one is kept. */
+export const foundedOf = (facts) => {
+  const list = Array.isArray(facts) ? facts : []
+  return list.find((f) => f?.key === 'founded') ?? list.find((f) => /found/i.test(f?.label ?? '')) ?? list[0] ?? defaults.whoWeAre.facts[0]
+}
+
 /** Built-in text, replaced section by section with whatever the super admin saved. */
-export function useAbout({ live = true } = {}) {
+export function useAbout() {
   const q = useQuery({ queryKey: ['about'], queryFn: contentApi.about, staleTime: 60 * 1000 })
-  const stats = useQuery({ queryKey: ['about-stats'], queryFn: contentApi.aboutStats, staleTime: 60 * 1000, enabled: live })
-  const saved = q.data ?? {}
-  // A saved section must have the same shape as the built-in one (list or object); anything else is ignored.
+  const stats = useQuery({ queryKey: ['about-stats'], queryFn: contentApi.aboutStats, staleTime: 60 * 1000 })
+  const saved = isObj(q.data) ? q.data : {}
+
+  // A saved section must have the same shape as the built-in one; an empty list falls back to the built-in text.
   const pick = (key) => {
-    const s = Array.isArray(saved) ? undefined : saved[key]
+    const s = saved[key]
     const d = defaults[key]
     if (s == null || typeof s !== 'object') return d
-    if (Array.isArray(d)) return Array.isArray(s) ? s : Object.values(s)
-    return Array.isArray(s) ? d : s
+    if (Array.isArray(d)) return (Array.isArray(s) ? s : Object.values(s)).length ? (Array.isArray(s) ? s : Object.values(s)) : d
+    if (Array.isArray(s)) return d
+    const out = { ...d, ...s }
+    Object.keys(d).forEach((k) => { if (Array.isArray(d[k]) && !(Array.isArray(s[k]) && s[k].length)) out[k] = d[k] })
+    return out
   }
   const merged = Object.fromEntries(ABOUT_SECTIONS.map(({ key }) => [key, pick(key)]))
-  merged.header = { ...defaults.header, ...(Array.isArray(saved) ? {} : (saved.header ?? {})) } // keeps the breadcrumbs
-  // "Districts reached" and "Members" are counted from the database; the founding year and the rest stay as edited.
-  if (live && merged.whoWeAre?.facts) {
-    const kindOf = (f) => f.key ?? (/district/i.test(f.label) ? 'districts' : /^members?$/i.test(String(f.label).trim()) ? 'members' : null)
-    merged.whoWeAre = {
-      ...merged.whoWeAre,
-      facts: merged.whoWeAre.facts.map((f) => {
-        const kind = kindOf(f)
-        if (!kind) return f
-        if (stats.data?.[kind] != null) return { ...f, value: Number(stats.data[kind]).toLocaleString() }
-        return stats.isError ? f : { ...f, value: '…' } // still loading
-      }),
-    }
+  merged.header = { ...defaults.header, ...(saved.header ?? {}) } // keeps the breadcrumbs
+
+  // Facts: "Founded" is typed in by the super admin; districts and members are counted from the database.
+  const founded = foundedOf(saved.whoWeAre?.facts)
+  const live = (kind, fallback) => (stats.data?.[kind] != null ? num(stats.data[kind]) : stats.isError ? fallback : '…')
+  merged.whoWeAre = {
+    ...merged.whoWeAre,
+    facts: [
+      { key: 'founded', label: 'Founded', value: founded.value },
+      { key: 'districts', label: 'Districts reached', value: live('districts', '-') },
+      { key: 'members', label: 'Members', value: live('members', '-') },
+    ],
   }
   return merged
 }
 
-/** The pictures the super admin added to the About page. */
+/** The Community photo the super admin chose (a list of zero or one picture). */
 export function useAboutImages() {
   const q = useQuery({ queryKey: ['about-images'], queryFn: aboutImagesApi.publicList, staleTime: 15 * 1000 })
   return q.data ?? []

@@ -38,32 +38,48 @@ class AdminAboutImageController extends Controller
         return response()->json(['data' => $out]);
     }
 
-    /** POST /admin/about/images   multipart: images[] (files) and/or gallery_paths[] (pictures already in the gallery) */
+    /**
+     * POST /admin/about/images   multipart: exactly ONE of images[0] (a file from the device) or gallery_paths[0] (a picture already in the gallery).
+     * The About us page has a single Community photo, so the new picture replaces the one before it.
+     */
     public function store(Request $request): JsonResponse
     {
         $request->validate([
-            'images'          => ['nullable', 'array', 'max:12'],
+            'images'          => ['nullable', 'array', 'max:1'],
             'images.*'        => ['image', 'mimes:jpg,jpeg,png,webp', 'max:4096'],
-            'gallery_paths'   => ['nullable', 'array', 'max:12'],
+            'gallery_paths'   => ['nullable', 'array', 'max:1'],
             'gallery_paths.*' => ['string'],
             'caption'         => ['nullable', 'string', 'max:200'],
         ]);
 
-        // Only files that really belong to a gallery album can be picked.
-        $known = ContentImage::whereHas('content', fn ($q) => $q->where('type', 'gallery'))->pluck('path')
-            ->merge(ContentItem::where('type', 'gallery')->whereNotNull('image_path')->pluck('image_path'))->all();
+        $file = collect((array) $request->file('images', []))->first();
+        $path = collect((array) $request->input('gallery_paths', []))->first();
+        abort_unless(($file !== null) xor ($path !== null), 422, 'Choose one picture: upload it or pick it from the gallery.');
 
-        $sort = (int) AboutImage::max('sort');
-        $made = [];
-        foreach ((array) $request->file('images', []) as $file) {
-            $made[] = AboutImage::create(['path' => $file->store('about', 'public'), 'caption' => $request->input('caption'), 'sort' => ++$sort, 'created_by' => $request->user()->id]);
-        }
-        foreach ((array) $request->input('gallery_paths', []) as $path) {
+        if ($path !== null) {
+            // Only files that really belong to a gallery album can be picked.
+            $known = ContentImage::whereHas('content', fn ($q) => $q->where('type', 'gallery'))->pluck('path')
+                ->merge(ContentItem::where('type', 'gallery')->whereNotNull('image_path')->pluck('image_path'))->all();
             abort_unless(in_array($path, $known, true), 422, 'That picture is not in the gallery.');
-            $made[] = AboutImage::create(['path' => $path, 'from_gallery' => true, 'sort' => ++$sort, 'created_by' => $request->user()->id]);
         }
 
-        return response()->json(['data' => collect($made)->map(fn ($i) => self::format($i))], 201);
+        $this->clear();   // only one picture is kept
+        $image = $file
+            ? AboutImage::create(['path' => $file->store('about', 'public'), 'caption' => $request->input('caption'), 'sort' => 1, 'created_by' => $request->user()->id])
+            : AboutImage::create(['path' => $path, 'from_gallery' => true, 'sort' => 1, 'created_by' => $request->user()->id]);
+
+        return response()->json(['data' => [self::format($image)]], 201);
+    }
+
+    /** Removes every saved About picture. A gallery picture is only taken off this page, its file stays. */
+    private function clear(): void
+    {
+        foreach (AboutImage::all() as $old) {
+            if (! $old->from_gallery) {
+                Storage::disk('public')->delete($old->path);
+            }
+            $old->delete();
+        }
     }
 
     /** DELETE /admin/about/images/{image}   a gallery picture is only taken off this page, its file stays */

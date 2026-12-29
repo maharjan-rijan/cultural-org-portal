@@ -2,7 +2,7 @@
 
 namespace App\Http\Controllers\Api\Site;
 
-use App\Http\Controllers\Api\V1\Admin\AboutImageController as Admin;
+use App\Http\Controllers\Api\Admin\AdminAboutImageController as Admin;
 use App\Http\Controllers\Controller;
 use App\Models\AboutImage;
 use Illuminate\Http\JsonResponse;

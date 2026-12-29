@@ -41,6 +41,7 @@ export default function RichTextEditor({ label, value = '', onChange, error, hin
     const el = ref.current
     onChange?.({ target: { value: isEmpty(el) ? '' : el.innerHTML } })
   }
+  useEffect(() => { try { document.execCommand('defaultParagraphSeparator', false, 'p') } catch { /* not supported: ignore */ } }, [])
   const run = (cmd) => { ref.current.focus(); document.execCommand(cmd); emit(); readState() }
 
   return (

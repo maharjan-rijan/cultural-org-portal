@@ -1,6 +1,7 @@
 import { forwardRef, useEffect, useState } from 'react'
 import { siteConfig } from '@/config/site'
-import organizationLogo from '@/assets/image/organization_emblem.png'
+import organizationLogoL from '@/assets/image/organization.png'
+import organizationLogoR from '@/assets/image/organization_emblem.png'
 import { displayValue, fieldsOf } from '@/features/forms/reviewUtils'
 import { sheetCss } from '@/features/forms/sheetStyles'
 
@@ -40,7 +41,8 @@ const ApplicationSheet = forwardRef(function ApplicationSheet({ form, values, br
     setPhoto(u)
     return () => URL.revokeObjectURL(u)
   }, [photoFile, photoUrl])
-  const logo = abs(organizationLogo)
+  const logoL = abs(organizationLogoL)
+  const logoR = abs(organizationLogoR)
 
   const sections = form.sections.map((s) => ({
     title: s.title,
@@ -55,16 +57,16 @@ const ApplicationSheet = forwardRef(function ApplicationSheet({ form, values, br
       <style>{sheetCss}</style>
 
       <div className="head">
-        <img src={logo} alt="" />
+        <img src={logoL} alt="" />
         <div className="org">
           <div className="ran">{siteConfig.nameNative}</div>
           <div className="np">{siteConfig.nameNative}</div>
           <div className="sub">केन्द्रिय समिति</div>
           <div className="place">काठमाडौँ, नेपाल</div>
         </div>
-        <img src={logo} alt="" />
+        <img src={logoR} alt="" />
       </div>
-
+<hr />
       <div className="titlebar">
         <div className="title">
           <div className="np">{form.native}</div>
@@ -113,6 +115,7 @@ const ApplicationSheet = forwardRef(function ApplicationSheet({ form, values, br
         <span>Applicant Signature:<i /></span>
         <span>{sealLabel}:<i /></span>
       </div>
+      <hr />
       <p className="foot">महत्त्वपूर्ण: प्रमाणीकरणका लागि नजिकैको शाखा कार्यालयमा सम्पर्क गर्नुहोस्। / Please visit your nearest branch office for verification.</p>
     </div>
   )

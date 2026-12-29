@@ -47,7 +47,7 @@ class ImagesPrivacyDownloadsTest extends TestCase
     {
         $this->as('secretary');
         $res = $this->post('/api/v1/admin/content/gallery', [
-            'title' => 'Festival', 'date' => now()->addDay()->toDateString(), 'status' => 'draft',
+            'title' => 'Festival', 'date' => '2026-12-01', 'status' => 'draft',
             'images' => [UploadedFile::fake()->image('a.jpg'), UploadedFile::fake()->image('b.jpg')],
         ], ['Accept' => 'application/json'])->assertCreated();
         $this->assertCount(2, $res->json('data.images') ?? $res->json('images'));
@@ -55,7 +55,7 @@ class ImagesPrivacyDownloadsTest extends TestCase
         $item = ContentItem::first();
         $first = $item->images()->first();
         $this->post("/api/v1/admin/content/gallery/{$item->id}", [
-            '_method' => 'PUT', 'title' => 'Festival', 'date' => now()->addDay()->toDateString(), 'status' => 'draft', 'remove_images' => [$first->id],
+            '_method' => 'PUT', 'title' => 'Festival', 'date' => '2026-12-01', 'status' => 'draft', 'remove_images' => [$first->id],
         ], ['Accept' => 'application/json'])->assertOk();
         $this->assertSame(1, $item->images()->count());
         Storage::disk('public')->assertMissing($first->path);
@@ -72,8 +72,10 @@ class ImagesPrivacyDownloadsTest extends TestCase
         ContentItem::create(['type' => 'gallery', 'title' => 'Album', 'slug' => 'album', 'status' => 'published', 'image_path' => 'content/cover.jpg']);
         $this->post('/api/v1/admin/about/images', ['gallery_paths' => ['content/cover.jpg']], ['Accept' => 'application/json'])->assertCreated();
         $this->post('/api/v1/admin/about/images', ['gallery_paths' => ['content/other.jpg']], ['Accept' => 'application/json'])->assertStatus(422);
+        $this->post('/api/v1/admin/about/images', [], ['Accept' => 'application/json'])->assertStatus(422);   // one picture is required
 
-        $this->getJson('/api/v1/about/images')->assertOk()->assertJsonCount(2, 'data');
+        // The About page has a single Community photo: the newest choice replaced the upload.
+        $this->getJson('/api/v1/about/images')->assertOk()->assertJsonCount(1, 'data')->assertJsonPath('data.0.from_gallery', true);
     }
 
     public function test_privacy_policy_is_public_and_only_admin_and_super_admin_edit_it(): void

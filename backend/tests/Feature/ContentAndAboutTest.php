@@ -39,7 +39,7 @@ class ContentAndAboutTest extends TestCase
 
     private function news(array $over = []): array
     {
-        return ['title' => 'Annual report', 'category' => 'Reports', 'date' => now()->addDay()->toDateString(), 'body' => "First.\n\nSecond.", 'status' => 'review', ...$over];
+        return ['title' => 'Annual report', 'category' => 'Reports', 'date' => '2026-12-01', 'body' => "First.\n\nSecond.", 'status' => 'review', ...$over];
     }
 
     public function test_only_roles_the_matrix_allows_may_open_the_content_screens(): void
@@ -139,7 +139,9 @@ class ContentAndAboutTest extends TestCase
         }
 
         $this->as('super-admin');
-        $this->putJson('/api/v1/admin/about/cta', ['content' => ['title' => 'Join <b>us</b>', 'text' => 'Hello']])->assertOk()->assertJsonPath('data.content.title', 'Join us');
+        $this->putJson('/api/v1/admin/about/cta', ['content' => ['title' => 'Join <b>us</b><script>alert(1)</script>', 'text' => '<p onclick="x()">Hello</p>']])->assertOk()
+            ->assertJsonPath('data.content.title', 'Join <b>us</b>')
+            ->assertJsonPath('data.content.text', '<p>Hello</p>');   // rich text is kept, scripts and attributes are not
         $this->putJson('/api/v1/admin/about/cta', ['content' => ['title' => 'Second']])->assertOk();
         $this->assertDatabaseCount('about_sections', 1);
 
