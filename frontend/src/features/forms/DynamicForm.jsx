@@ -21,6 +21,7 @@ import ApplicationSheet from "@/features/forms/ApplicationSheet";
 import SheetPreview from "@/features/forms/SheetPreview";
 import { findDistrict, municipalityOptions } from "@/utils/nepalLocations";
 import { cx } from "@/utils/cx";
+import { todayIso, yearsAgoIso } from "@/utils/dateLimits";
 
 const GEO_NAMES = {
   province: "province",
@@ -203,6 +204,11 @@ export default function DynamicForm({
     () => form.sections.flatMap((s) => s.fields).filter((x) => x.sameAs),
     [form],
   );
+  // lock: "always", or "filled" = switched off because the member's profile already gave this value (name, parents, ID, branch...).
+  const isLocked = (f) =>
+    f.lock === "always" ||
+    (f.lock === "filled" &&
+      !!(initial?.[f.name] || (f.name === "branch_district" && initial?.branch)));
   const isOff = (f) =>
     (!!f.disabledWhen && watch(f.disabledWhen.field) === f.disabledWhen.value) ||
     (!!f.sameAs && !!watch(f.sameAs.flag));
@@ -341,7 +347,7 @@ export default function DynamicForm({
             label={f.label}
             value={field.value}
             error={err}
-            disabled={disabled}
+            disabled={disabled || isLocked(f)}
             options={options}
             onChange={(v) => onPick(v, field.onChange)}
           />
@@ -396,6 +402,7 @@ export default function DynamicForm({
               label={f.label}
               value={field.value}
               onChange={field.onChange}
+              disabled={isLocked(f)}
               options={f.options}
             />
           )}
@@ -428,7 +435,14 @@ export default function DynamicForm({
               : undefined
           }
           error={err}
-          disabled={isOff(f)}
+          disabled={isOff(f) || isLocked(f)}
+          max={
+            f.minAge
+              ? yearsAgoIso(f.minAge)
+              : f.age || f.noFuture
+                ? todayIso()
+                : undefined
+          }
           {...register(f.name)}
         />
       );

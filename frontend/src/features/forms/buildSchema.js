@@ -1,5 +1,6 @@
 import { z } from 'zod'
 import { emailPattern, nepalMobile } from '@/utils/validators'
+import { todayIso, yearsAgoIso } from '@/utils/dateLimits'
 
 const MAX_MB = 5
 const fields = (form) => form.sections.flatMap((s) => s.fields).filter((x) => x.type !== 'note')
@@ -21,6 +22,8 @@ function rule(f, opts = {}) {
     if (f.type === 'email' && !emailPattern.test(v)) bad('Enter a valid email')
     if (f.type === 'tel' && !nepalMobile.test(v)) bad('Enter a valid Nepal mobile number')
     if (f.age && new Date(v) >= new Date()) bad('Date of birth must be in the past')
+    if (f.minAge && v > yearsAgoIso(f.minAge)) bad(`You must be at least ${f.minAge} years old`)
+    if (f.noFuture && v > todayIso()) bad('The date cannot be in the future')
     if (f.name === 'ward' && /^\d+$/.test(v) && !(Number(v) >= 1 && Number(v) <= 35)) bad('Ward must be between 1 and 35')
   })
 }
@@ -28,4 +31,4 @@ function rule(f, opts = {}) {
 /** opts.hasSavedPhoto: we already hold the person's photo, so the upload is optional. */
 export const buildSchema = (form, opts = {}) => z.object(Object.fromEntries(fields(form).map((f) => [f.name, rule(f, opts)])))
 
-export const defaultsFor = (form) => Object.fromEntries(fields(form).map((f) => [f.name, f.type === 'checkbox' ? false : f.type === 'file' ? undefined : '']))
+export const defaultsFor = (form) => Object.fromEntries(fields(form).map((f) => [f.name, f.type === 'checkbox' ? false : f.type === 'file' ? undefined : (f.default ?? '')]))

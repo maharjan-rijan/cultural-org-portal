@@ -7,21 +7,22 @@ import Structure from '@/features/about/sections/Structure'
 import History from '@/features/about/sections/History'
 import Values from '@/features/about/sections/Values'
 import AboutGallery from '@/features/about/sections/AboutGallery'
-import { useAbout } from '@/features/about/useAbout'
+import { useAbout, useAboutImages } from '@/features/about/useAbout'
 import { siteConfig } from '@/config/site'
 
 export default function AboutPage() {
   const data = useAbout()
+  const images = useAboutImages()
   return (
     <>
       <SeoHead title={`About us | ${siteConfig.name}`} description={data.header.subtitle} />
       <PageHeader {...data.header} />
-      <WhoWeAre content={data.whoWeAre} />
+      <WhoWeAre content={data.whoWeAre} image={images[0]} />
       <VisionMission items={data.direction} />
       <Structure content={data.structure} />
       <History items={data.history} />
       <Values items={data.values} />
-      <AboutGallery />
+      <AboutGallery images={images} />
       <JoinBand content={data.cta} />
     </>
   )

@@ -36,7 +36,7 @@ class StoreApplicationRequest extends FormRequest
                 }
             }],
             'phone'         => ['required', 'regex:/^9[678]\d{8}$/'],
-            'date_of_birth' => ['required', 'date', 'before:today', 'after:1900-01-01'],
+            'date_of_birth' => ['required', 'date', 'before_or_equal:'.now()->subYears(18)->toDateString(), 'after:1900-01-01'],   // 18 or older
             'province'      => ['required', 'string', 'max:40'],
             'branch_id'     => ['required', 'integer', 'exists:branches,id'],   // the branch whose membership officer reviews it
             'address'       => ['required', 'string', 'max:255'],
@@ -51,6 +51,7 @@ class StoreApplicationRequest extends FormRequest
     public function messages(): array
     {
         return [
+            'date_of_birth.before_or_equal' => 'You must be at least 18 years old to apply.',
             'phone.regex'       => 'Enter a valid Nepal mobile number (98XXXXXXXX).',
             'branch_id.required' => 'Please choose your branch.',
             'photo.required'    => 'Please upload your photo.',

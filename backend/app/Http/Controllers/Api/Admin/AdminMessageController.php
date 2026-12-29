@@ -9,7 +9,7 @@ use Illuminate\Http\JsonResponse;
 use Illuminate\Http\Request;
 
 /** Inbox of the public contact form. Central committee, admin and super admin only (branch roles never see it). */
-class MessageController extends Controller
+class AdminMessageController extends Controller
 {
     private function central(Request $request): void
     {

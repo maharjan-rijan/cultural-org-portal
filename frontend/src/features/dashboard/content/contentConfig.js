@@ -21,7 +21,7 @@ export const contentTypes = {
     fields: [
       { name: 'title', label: 'Title', required: true },
       { name: 'category', label: 'Category', type: 'select', options: opts(['Notice', 'Reports', 'Events', 'Language']), required: true },
-      { name: 'date', label: 'Date', type: 'date', required: true },
+      { name: 'date', label: 'Date', type: 'date', required: true, minToday: true },
       { name: 'summary', label: 'Short summary', type: 'textarea', rows: 2 },
       { name: 'body', label: 'Text', type: 'textarea', rows: 8, rich: true },
       { name: 'image', label: 'Main picture', type: 'image' },

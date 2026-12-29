@@ -20,7 +20,7 @@ use Illuminate\Validation\Rule;
  * separate permissions per module (culture = pages, news, gallery). An editor saves drafts or sends them for review,
  * a publisher approves. Branch roles only see and change what their own branch wrote.
  */
-class ContentController extends Controller
+class AdminContentController extends Controller
 {
     /** GET /admin/content/{type}?status=&q=&page= */
     public function index(Request $request, string $type)
@@ -223,6 +223,14 @@ class ContentController extends Controller
             'status'   => ['required', Rule::in(ContentItem::STATUSES)],
             'image'    => ['nullable', 'image', 'mimes:jpg,jpeg,png,webp', 'max:4096'],
         ]);
+
+        // News, notices and events cannot be dated in the past (an old post may keep the date it already has).
+        if ($type === 'news' && ! empty($data['date'])) {
+            $kept = $request->route('item')?->item_date?->toDateString();
+            if ($data['date'] !== $kept && \Illuminate\Support\Carbon::parse($data['date'])->toDateString() < now()->toDateString()) {
+                throw \Illuminate\Validation\ValidationException::withMessages(['date' => 'The date cannot be in the past. Choose today or a later date.']);
+            }
+        }
 
         // Rich text: keep only the safe subset.
         foreach (['summary', 'body'] as $k) {

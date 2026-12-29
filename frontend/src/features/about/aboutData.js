@@ -15,9 +15,9 @@ export const whoWeAre = {
     'From the center to the ward level, our branches bring people together, represent the community in civic life, and pass our traditions to the next generation.',
   ],
   facts: [
-    { value: '[Year]', label: 'Founded' },
-    { value: '[00]', label: 'Districts reached' },
-    { value: '[0,000]', label: 'Members' },
+    { key: 'founded', value: '[Year]', label: 'Founded' },            // edit in Dashboard > About us > Who we are
+    { key: 'districts', value: '[00]', label: 'Districts reached' },  // counted from the database
+    { key: 'members', value: '[0,000]', label: 'Members' },           // counted from the database, executives included
   ],
 }
 

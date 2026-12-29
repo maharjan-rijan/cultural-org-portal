@@ -2,7 +2,7 @@ import Section from '../../../components/common/Section'
 import SectionHeading from '../../../components/common/SectionHeading'
 import PictureSlot from '../../../components/common/PictureSlot'
 
-export default function WhoWeAre({ content }) {
+export default function WhoWeAre({ content, image }) {
   const { eyebrow, title, paragraphs, facts } = content
   return (
     <Section innerClassName="grid items-center gap-12 lg:grid-cols-2">
@@ -25,7 +25,7 @@ export default function WhoWeAre({ content }) {
         {/* offset frame behind the photo */}
         <div aria-hidden="true" className="absolute -bottom-3 -right-3 h-full w-full rounded-3xl border-2 border-primary" />
         <div className="relative aspect-[4/3] overflow-hidden rounded-3xl">
-          <PictureSlot label="Community photo" />
+          <PictureSlot src={image?.url} alt={image?.caption || content.title} label="Community photo" />
         </div>
       </div>
     </Section>

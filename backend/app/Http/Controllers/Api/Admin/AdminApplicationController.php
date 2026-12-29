@@ -18,7 +18,7 @@ use Illuminate\Support\Facades\Password;
 use Illuminate\Support\Facades\Storage;
 use Illuminate\Support\Str;
 
-class ApplicationController extends Controller
+class AdminApplicationController extends Controller
 {
     /** GET /admin/applications?status=&q=&branch_id=   (branch admin: own branch only) */
     public function index(Request $request)

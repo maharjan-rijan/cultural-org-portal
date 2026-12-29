@@ -11,7 +11,7 @@ use Illuminate\Http\JsonResponse;
 use Illuminate\Http\Request;
 use Illuminate\Validation\Rule;
 
-class PositionController extends Controller
+class AdminPositionController extends Controller
 {
     /** GET /admin/positions?position=   current office holders (branch admin: own branch only) */
     public function index(Request $request)

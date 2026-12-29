@@ -11,7 +11,7 @@ use Illuminate\Support\Facades\Storage;
 use Illuminate\Validation\Rule;
 
 /** PDF forms for the public Downloads page. Secretary of the central committee (and super admin): downloads.manage. */
-class DownloadController extends Controller
+class AdminDownloadController extends Controller
 {
     /** GET /admin/downloads */
     public function index()

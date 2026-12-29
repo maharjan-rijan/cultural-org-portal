@@ -32,6 +32,11 @@ class UserResource extends JsonResource
                 'address'      => $this->address,
             ],
             'member_no'          => $this->member_no,
+            // Answers from the approved membership application that the executive form fills in and locks.
+            'form_profile'       => $this->member_no
+                ? collect(\App\Models\MembershipApplication::where('email', $this->email)->where('status', 'approved')->latest('id')->first()?->form_data ?? [])
+                    ->only(['name_np', 'parent', 'nationality', 'id_no'])->all()
+                : [],
             'branch_id'          => $this->branch_id,
             'branch'             => $this->branch ? ['id' => $this->branch->id, 'name' => $this->branch->name] : null,
             'status'             => $this->status,

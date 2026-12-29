@@ -34,12 +34,8 @@ const level = f("level", "तह / Level (municipality)", {
   branchStep: "level",
   ...R,
 });
-const committeeLevel = pick(
-  "committee_level",
-  "समिति तह / Committee level",
-  ["Central", "Provincial", "District", "Local"],
-  R,
-);
+// lock: "filled" = switched off when the member's profile already gives a value; "always" = always switched off.
+const locked = (field, lock = "filled") => ({ ...field, lock });
 const photo = f("photo", "फोटो / Passport-size photo", {
   type: "file",
   accept: "image/jpeg,image/png,image/webp",
@@ -59,6 +55,8 @@ const names = [
 const dob = f("dob", "जन्म मिति / Date of birth", {
   type: "date",
   age: true,
+  minAge: 18, // nobody under 18: later dates cannot be picked
+
   ...R,
 });
 const gender = pick("gender", "लिङ्ग / Gender", genders, R);
@@ -108,14 +106,15 @@ export const forms = {
           dob,
           gender,
           f("parent", "बुबा/आमाको नाम / Father’s or mother’s name", R),
-          f("spouse", "पति/पत्नीको नाम / Spouse name", {
-            disabledWhen: { field: "marital", value: "Single" },
-          }),
+
           pick("marital", "वैवाहिक स्थिति / Marital status", [
             "Single",
             "Married",
             "Other",
           ]),
+          f("spouse", "पति/पत्नीको नाम / Spouse name", {
+            disabledWhen: { field: "marital", value: "Single" },
+          }),
           idNo(),
           nationality,
         ],
@@ -132,9 +131,13 @@ export const forms = {
           ...place,
           f("tole", "टोल/समुदाय / Tole or community"),
           f("address_perm", "स्थायी ठेगाना / Permanent address", R),
-          f("same_address", "हालको ठेगाना स्थायी ठेगाना जस्तै छ / Same as permanent address", {
-            type: "checkbox",
-          }),
+          f(
+            "same_address",
+            "हालको ठेगाना स्थायी ठेगाना जस्तै छ / Same as permanent address",
+            {
+              type: "checkbox",
+            },
+          ),
           f("address_curr", "हालको ठेगाना / Current address", {
             sameAs: { flag: "same_address", source: "address_perm" }, // copied from the permanent address and locked while the box is ticked
             ...R,
@@ -168,12 +171,16 @@ export const forms = {
     prefix: "EX",
     login: true,
     sections: [
-      { title: "शाखा छनोट / Select branch", fields: [branchDistrict, branch] },
+      {
+        title: "शाखा छनोट / Select branch",
+        fields: [locked(branchDistrict), locked(branch)], // the member's own branch is filled in and locked
+      },
       {
         title: "व्यक्तिगत विवरण / Personal details",
         fields: [
           photo,
-          ...names,
+          names[0],
+          names[1],
           dob,
           gender,
           f("parent", "बुबा/आमाको नाम / Parent name", R),
@@ -188,39 +195,18 @@ export const forms = {
       {
         title: "पद तथा संगठनात्मक विवरण / Position / Organization",
         fields: [
-          pick(
-            "position",
-            "प्रस्तावित पद / Proposed position",
-            [
-              "Chairperson",
-              "Vice-Chairperson",
-              "General Secretary",
-              "Secretary",
-              "Joint Secretary",
-              "Treasurer",
-              "Coordinator",
-              "Executive Member",
-              "Member",
-            ],
-            R,
+          // This is the executive member form, so the position is fixed.
+          locked(f("position", "प्रस्तावित पद / Proposed position", R)),
+
+          locked(f("unit", "शाखा/इकाइ / Branch or unit", R)),
+          locked(f("member_no", "हालको सदस्यता नं. / Current member no.", R)),
+          locked(
+            f("member_since", "सदस्यता सुरु मिति / Member since", {
+              type: "date",
+              noFuture: true,
+              ...R,
+            }),
           ),
-          committeeLevel,
-          pick("department", "सम्बन्धित विभाग/समिति / Department", [
-            "Nepal Bhasa and Literature",
-            "Nepal Lipi and Ranjana Lipi",
-            "Newar Culture and Traditions",
-            "Arts, Music, Dance and Theatre",
-            "Heritage, History and Archaeology",
-            "Research, Publications and Archives",
-            "Education, Training, Youth and Students",
-            "Organization Expansion, Publicity and IT",
-          ]),
-          f("unit", "शाखा/इकाइ / Branch or unit", R),
-          f("member_no", "हालको सदस्यता नं. / Current member no.", R),
-          f("member_since", "सदस्यता सुरु मिति / Member since", {
-            type: "date",
-            ...R,
-          }),
         ],
       },
       {

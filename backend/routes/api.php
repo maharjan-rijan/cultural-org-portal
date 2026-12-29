@@ -1,25 +1,25 @@
 <?php
 
-use App\Http\Controllers\Api\Admin\AboutController as AdminAboutController;
-use App\Http\Controllers\Api\Admin\AboutImageController as AdminAboutImageController;
-use App\Http\Controllers\Api\Admin\DownloadController as AdminDownloadController;
+use App\Http\Controllers\Api\Admin\AdminAboutController;
+use App\Http\Controllers\Api\Admin\AdminAboutImageController;
+use App\Http\Controllers\Api\Admin\AdminDownloadController;
 use App\Http\Controllers\Api\PrivacyController;
-use App\Http\Controllers\Api\Admin\MemberExportController;
-use App\Http\Controllers\Api\Admin\MessageController;
+use App\Http\Controllers\Api\Admin\AdminMemberExportController;
+use App\Http\Controllers\Api\Admin\AdminMessageController;
 use App\Http\Controllers\Api\Site\AboutImageController;
 use App\Http\Controllers\Api\Site\ContactController;
 use App\Http\Controllers\Api\Site\VerifyController;
 use App\Http\Controllers\Api\Site\DownloadController;
 use App\Http\Controllers\Api\Admin\AdminBranchController;
-use App\Http\Controllers\Api\Admin\ContentController as AdminContentController;
+use App\Http\Controllers\Api\Admin\AdminContentController;
 use App\Http\Controllers\Api\Admin\AdminCommitteeController;
+use App\Http\Controllers\Api\Admin\AdminDashboardController;
 use App\Http\Controllers\Api\Admin\AdminMemberController;
 use App\Http\Controllers\Api\Admin\AdminUserController;
-use App\Http\Controllers\Api\Admin\ApplicationController;
-use App\Http\Controllers\Api\Admin\DashboardController;
+use App\Http\Controllers\Api\Admin\AdminApplicationController;
 use App\Http\Controllers\Api\Admin\AdminExecutiveApplicationController;
-use App\Http\Controllers\Api\Admin\PositionController;
-use App\Http\Controllers\Api\Admin\PositionRequestController;
+use App\Http\Controllers\Api\Admin\AdminPositionController;
+use App\Http\Controllers\Api\Admin\AdminPositionRequestController;
 use App\Http\Controllers\Api\Auth\AuthController;
 use App\Http\Controllers\Api\Auth\EmailVerificationController;
 use App\Http\Controllers\Api\Auth\PasswordResetController;
@@ -36,7 +36,7 @@ use App\Http\Controllers\Api\Site\CommitteeController;
 use App\Http\Controllers\Api\Site\PositionDirectoryController;
 use App\Http\Controllers\Api\Site\MembershipApplicationController;
 use App\Http\Controllers\Api\Site\MembershipFormController;
-use App\Http\Controllers\Api\Admin\MembershipFormController as AdminMembershipFormController;
+use App\Http\Controllers\Api\Admin\AdminMembershipFormController;
 use Illuminate\Support\Facades\Route;
 
 // Every URL below starts with /api/v1  (for example POST /api/v1/auth/login).
@@ -56,6 +56,7 @@ Route::prefix('v1')->group(function () {
         Route::get('content/{type}', [ContentController::class, 'index'])->name('content.index');                    // culture | news | gallery (published only)
         Route::get('content/{type}/{slug}', [ContentController::class, 'show'])->name('content.show');
         Route::get('about', [AboutController::class, 'index'])->name('about.index');                                // saved About us sections
+        Route::get('about/stats', [AboutController::class, 'stats'])->name('about.stats');                         // live member and district counts
         Route::get('about/images', [AboutImageController::class, 'index'])->name('about.images');                   // pictures of the About us page
         Route::get('privacy', [PrivacyController::class, 'show'])->name('privacy.show');
         Route::get('downloads', [DownloadController::class, 'index'])->name('downloads.index');                      // PDF forms
@@ -65,7 +66,7 @@ Route::prefix('v1')->group(function () {
     Route::post('contact', [ContactController::class, 'store'])->middleware('throttle:5,10')->name('contact.store');
     Route::get('verify/{memberNo}', [VerifyController::class, 'show'])->middleware('throttle:30,1')->name('verify.show');   // public membership check
     Route::get('membership/form-status', [MembershipFormController::class, 'show'])->name('membership.form-status');
-    Route::post('membership/applications', [MembershipApplicationController::class, 'store'])->middleware([EnsureMembershipFormOpen::class, app()->isProduction() ? 'throttle:5,10' : 'throttle:60,1'])->name('membership.apply');
+    Route::post('membership/applications', [MembershipApplicationController::class, 'store'])->middleware([EnsureMembershipFormOpen::class, 'throttle:5,10'])->name('membership.apply');
 
     /* ---------------------------------------------------------------- Auth (guest) */
     Route::prefix('auth')->name('auth.')->group(function () {
@@ -119,17 +120,17 @@ Route::prefix('v1')->group(function () {
         // Anyone with a staff role. Each block adds the one permission it needs.
         Route::prefix('admin')->name('admin.')->middleware(['can:admin.access', RequireTwoFactor::class])->group(function () {
 
-            Route::get('ping', fn () => ['ok' => true])->name('ping');
-            Route::get('summary', [DashboardController::class, 'summary'])->name('summary'); // numbers are limited to the viewer's branch
+            Route::get('ping', fn() => ['ok' => true])->name('ping');
+            Route::get('summary', [AdminDashboardController::class, 'summary'])->name('summary'); // numbers are limited to the viewer's branch
 
             /* ------------------------------------ Membership applications
              | Admin and membership officer: review only. Branch admin: review and decide, own branch only. */
             Route::middleware('can:applications.review')->group(function () {
-                Route::get('applications', [ApplicationController::class, 'index'])->name('applications.index');
-                Route::get('applications/{application}', [ApplicationController::class, 'show'])->name('applications.show');
+                Route::get('applications', [AdminApplicationController::class, 'index'])->name('applications.index');
+                Route::get('applications/{application}', [AdminApplicationController::class, 'show'])->name('applications.show');
             });
-            Route::post('applications/{application}/interview', [ApplicationController::class, 'interview'])->middleware('can:applications.schedule')->name('applications.interview'); // { interview_at, venue, note? }
-            Route::post('applications/{application}/decision', [ApplicationController::class, 'decide'])->middleware('can:applications.decide')->name('applications.decide');     // { decision, reason? }
+            Route::post('applications/{application}/interview', [AdminApplicationController::class, 'interview'])->middleware('can:applications.schedule')->name('applications.interview'); // { interview_at, venue, note? }
+            Route::post('applications/{application}/decision', [AdminApplicationController::class, 'decide'])->middleware('can:applications.decide')->name('applications.decide');     // { decision, reason? }
 
             /* ------------------------------------ Executive member applications
              | Secretary: interview, approve, reject. Admin, chairperson, vice-chairperson, general secretary: review only. */
@@ -141,7 +142,7 @@ Route::prefix('v1')->group(function () {
 
             /* ------------------------------------ Members list (scoped by branch) */
             Route::middleware('can:members.view')->group(function () {
-                Route::get('members/export', MemberExportController::class)->name('members.export');                    // CSV
+                Route::get('members/export', AdminMemberExportController::class)->name('members.export');                    // CSV
                 Route::get('members', [AdminMemberController::class, 'index'])->name('members.index');
             });
             Route::post('members/{user}/renew', [AdminMemberController::class, 'renew'])->middleware('can:members.manage')->name('members.renew');
@@ -149,15 +150,15 @@ Route::prefix('v1')->group(function () {
 
             /* ------------------------------------ Positions: organizer, office manager, advisor, executive */
             Route::middleware('can:positions.review')->group(function () {
-                Route::get('positions', [PositionController::class, 'index'])->name('positions.index');
-                Route::get('position-requests', [PositionRequestController::class, 'index'])->name('position-requests.index');
-                Route::get('member-options', [PositionController::class, 'memberOptions'])->name('member-options');
+                Route::get('positions', [AdminPositionController::class, 'index'])->name('positions.index');
+                Route::get('position-requests', [AdminPositionRequestController::class, 'index'])->name('position-requests.index');
+                Route::get('member-options', [AdminPositionController::class, 'memberOptions'])->name('member-options');
             });
-            Route::post('position-requests', [PositionRequestController::class, 'store'])->middleware('can:positions.nominate')->name('position-requests.store');   // branch admin nominates
+            Route::post('position-requests', [AdminPositionRequestController::class, 'store'])->middleware('can:positions.nominate')->name('position-requests.store');   // branch admin nominates
             Route::middleware('can:positions.manage')->group(function () {                                                                                          // admin decides
-                Route::post('position-requests/{positionRequest}/decision', [PositionRequestController::class, 'decide'])->name('position-requests.decide');
-                Route::post('positions', [PositionController::class, 'store'])->name('positions.store');
-                Route::delete('positions/{position}', [PositionController::class, 'destroy'])->name('positions.destroy');
+                Route::post('position-requests/{positionRequest}/decision', [AdminPositionRequestController::class, 'decide'])->name('position-requests.decide');
+                Route::post('positions', [AdminPositionController::class, 'store'])->name('positions.store');
+                Route::delete('positions/{position}', [AdminPositionController::class, 'destroy'])->name('positions.destroy');
             });
 
             /* ------------------------------------ Branches */
@@ -195,9 +196,9 @@ Route::prefix('v1')->group(function () {
             });
 
             /* ------------------------------------ Contact form inbox (central committee) */
-            Route::get('messages', [MessageController::class, 'index'])->middleware('can:messages.read')->name('messages.index');
-            Route::patch('messages/{message}', [MessageController::class, 'mark'])->middleware('can:messages.update')->name('messages.mark');
-            Route::delete('messages/{message}', [MessageController::class, 'destroy'])->middleware('can:messages.delete')->name('messages.destroy');
+            Route::get('messages', [AdminMessageController::class, 'index'])->middleware('can:messages.read')->name('messages.index');
+            Route::patch('messages/{message}', [AdminMessageController::class, 'mark'])->middleware('can:messages.update')->name('messages.mark');
+            Route::delete('messages/{message}', [AdminMessageController::class, 'destroy'])->middleware('can:messages.delete')->name('messages.destroy');
 
             /* ------------------------------------ Privacy policy: admin and super admin */
             Route::get('membership-form', [AdminMembershipFormController::class, 'show'])->middleware('can:membership-form.manage')->name('membership-form.show');

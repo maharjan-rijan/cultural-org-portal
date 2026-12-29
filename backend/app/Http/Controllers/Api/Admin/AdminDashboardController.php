@@ -13,7 +13,7 @@ use App\Support\Access;
 use Illuminate\Http\JsonResponse;
 use Illuminate\Http\Request;
 
-class DashboardController extends Controller
+class AdminDashboardController extends Controller
 {
     /** GET /admin/summary   numbers for the overview page, limited to the viewer's branch when they are a branch admin */
     public function summary(Request $request): JsonResponse

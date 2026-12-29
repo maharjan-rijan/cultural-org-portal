@@ -97,7 +97,7 @@ class RbacAndTwoFactorTest extends TestCase
     {
         $editor = $this->user('secretary');
         Sanctum::actingAs($editor);
-        $body = ['title' => 'Notice', 'category' => 'Notice', 'date' => '2026-12-01', 'status' => 'published'];
+        $body = ['title' => 'Notice', 'category' => 'Notice', 'date' => now()->addDay()->toDateString(), 'status' => 'published'];
         $this->postJson('/api/v1/admin/content/news', $body)->assertUnprocessable();
         $id = $this->postJson('/api/v1/admin/content/news', [...$body, 'status' => 'review'])->assertCreated()->json('data.id');
         $this->patchJson("/api/v1/admin/content/news/{$id}/status", ['status' => 'published'])->assertForbidden();

@@ -11,7 +11,7 @@ use Illuminate\Http\Request;
 use Illuminate\Support\Facades\Storage;
 
 /** Pictures on the About us page: upload new ones or pick from the gallery. Same permission as the About text (about.manage). */
-class AboutImageController extends Controller
+class AdminAboutImageController extends Controller
 {
     public static function format(AboutImage $i): array
     {

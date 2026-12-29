@@ -8,7 +8,7 @@ use Illuminate\Http\Request;
 use Illuminate\Validation\Rule;
 
 /** About us page. The super admin edits the text of the fixed sections. There is no way to add or remove a section. */
-class AboutController extends Controller
+class AdminAboutController extends Controller
 {
     /** PUT /admin/about/{key}   { content: {...} }  creates the row the first time a section is saved */
     public function update(Request $request, string $key)

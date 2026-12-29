@@ -9,7 +9,7 @@ use Illuminate\Http\Request;
 use Symfony\Component\HttpFoundation\StreamedResponse;
 
 /** CSV of the members the user may see (a branch role: own branch only). Same filters as the member list. */
-class MemberExportController extends Controller
+class AdminMemberExportController extends Controller
 {
     /** Stops spreadsheet formulas: a cell that starts with = + - @ is shown as text. */
     private function cell(?string $v): string

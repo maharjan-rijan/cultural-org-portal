@@ -18,6 +18,7 @@ const toInput = (iso) => {
   return `${d.getFullYear()}-${p2(d.getMonth() + 1)}-${p2(d.getDate())}T${p2(d.getHours())}:${p2(d.getMinutes())}`
 }
 const toIso = (v) => (v ? new Date(v).toISOString() : null)
+const MIN_GAP_DAYS = 365 // the form must stay scheduled for at least a year
 
 /** Chairperson and super admin: open or close the public membership form, now or by date. */
 export default function MembershipFormAdminPage() {
@@ -40,6 +41,8 @@ export default function MembershipFormAdminPage() {
   })
   const touch = (set) => (v) => { setSaved(false); set(v) }
   const live = q.data?.is_open
+  const gapTooShort = !!opensAt && !!closesAt && new Date(closesAt) - new Date(opensAt) < MIN_GAP_DAYS * 864e5
+  const earliestClose = opensAt ? toInput(new Date(new Date(opensAt).getTime() + MIN_GAP_DAYS * 864e5).toISOString()) : undefined
 
   return (
     <>
@@ -50,7 +53,7 @@ export default function MembershipFormAdminPage() {
       {q.isPending ? <p role="status" className="text-muted">Loading...</p>
         : q.isError ? <p role="alert" className="font-semibold text-link">{errorText(q.error)}</p>
         : (
-          <form className="flex max-w-[720px] flex-col gap-5" noValidate onSubmit={(e) => { e.preventDefault(); setSaved(false); save.mutate() }}>
+          <form className="flex max-w-[720px] flex-col gap-5" noValidate onSubmit={(e) => { e.preventDefault(); setSaved(false); if (!gapTooShort) save.mutate() }}>
             <p role="status" className={cx('rounded-xl px-4 py-3 font-semibold', live ? 'bg-soft text-ink' : 'bg-primary/10 text-link')}>
               Right now the form is {live ? 'OPEN: people can apply.' : 'CLOSED: visitors see a notice instead of the form.'}
             </p>
@@ -68,7 +71,8 @@ export default function MembershipFormAdminPage() {
             <Panel title="Dates (optional)">
               <div className="grid gap-4 sm:grid-cols-2">
                 <TextField type="datetime-local" label="Opens on" value={opensAt} onChange={(e) => touch(setOpensAt)(e.target.value)} hint="Closed before this time." />
-                <TextField type="datetime-local" label="Closes on" value={closesAt} onChange={(e) => touch(setClosesAt)(e.target.value)} hint="Closed from this time." />
+                <TextField type="datetime-local" label="Closes on" min={earliestClose} value={closesAt} onChange={(e) => touch(setClosesAt)(e.target.value)}
+                  error={gapTooShort ? `Closing must be at least ${MIN_GAP_DAYS} days after opening.` : undefined} hint={`Closed from this time. At least ${MIN_GAP_DAYS} days after the opening date.`} />
               </div>
               {(opensAt || closesAt) && (
                 <button type="button" onClick={() => { touch(setOpensAt)(''); setClosesAt('') }} className="mt-3 min-h-11 font-semibold text-link">Clear the dates</button>

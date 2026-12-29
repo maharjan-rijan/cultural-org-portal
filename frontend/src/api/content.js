@@ -5,6 +5,7 @@ import { get } from '@/api/http'
 export const contentApi = {
   list: (type, params) => get(`/content/${type}`, params),                      // -> { data, meta }
   show: (type, slug) => get(`/content/${type}/${slug}`).then((r) => r.data),
+  aboutStats: () => get('/about/stats').then((r) => r.data),                      // -> { members, districts } counted from the database
   about: () => get('/about').then((r) => r.data),                                // -> { cta: {...}, history: [...] }
 }
 

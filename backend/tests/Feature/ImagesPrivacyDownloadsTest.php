@@ -47,9 +47,7 @@ class ImagesPrivacyDownloadsTest extends TestCase
     {
         $this->as('secretary');
         $res = $this->post('/api/v1/admin/content/gallery', [
-            'title' => 'Festival',
-            'date' => '2026-12-01',
-            'status' => 'draft',
+            'title' => 'Festival', 'date' => now()->addDay()->toDateString(), 'status' => 'draft',
             'images' => [UploadedFile::fake()->image('a.jpg'), UploadedFile::fake()->image('b.jpg')],
         ], ['Accept' => 'application/json'])->assertCreated();
         $this->assertCount(2, $res->json('data.images') ?? $res->json('images'));
@@ -57,11 +55,7 @@ class ImagesPrivacyDownloadsTest extends TestCase
         $item = ContentItem::first();
         $first = $item->images()->first();
         $this->post("/api/v1/admin/content/gallery/{$item->id}", [
-            '_method' => 'PUT',
-            'title' => 'Festival',
-            'date' => '2026-12-01',
-            'status' => 'draft',
-            'remove_images' => [$first->id],
+            '_method' => 'PUT', 'title' => 'Festival', 'date' => now()->addDay()->toDateString(), 'status' => 'draft', 'remove_images' => [$first->id],
         ], ['Accept' => 'application/json'])->assertOk();
         $this->assertSame(1, $item->images()->count());
         Storage::disk('public')->assertMissing($first->path);

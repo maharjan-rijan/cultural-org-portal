@@ -4,6 +4,7 @@ import TextField from '@/components/form/TextField'
 import TextAreaField from '@/components/form/TextAreaField'
 import SelectField from '@/components/form/SelectField'
 import Button from '@/components/ui/Button'
+import { todayIso } from '@/utils/dateLimits'
 
 const blank = (fields) => Object.fromEntries(fields.map((f) => [f.name, f.type === 'select' ? f.options[0].value : f.type === 'images' ? [] : '']))
 
@@ -19,17 +20,24 @@ export default function ContentFormDialog({ open, title, fields, item, onSave, o
   const [tried, setTried] = useState(false)
   const set = (name, v) => setValues((s) => ({ ...s, [name]: v }))
   const missing = (f) => f.required && !String(values[f.name] ?? '').trim()
+  // News, notices and events: past dates cannot be picked (an old post keeps its own date when only its text is edited).
+  const minFor = (f) => {
+    if (!f.minToday) return undefined
+    const old = String(item?.[f.name] ?? '').slice(0, 10)
+    return old && old < todayIso() ? old : todayIso()
+  }
+  const tooEarly = (f) => !!f.minToday && !!values[f.name] && String(values[f.name]) < minFor(f)
 
   const submit = (e) => {
     e.preventDefault()
     setTried(true)
-    if (fields.some(missing)) return
+    if (fields.some(missing) || fields.some(tooEarly)) return
     // Only the form's own fields (an edited item also carries id, slug, branch...).
     onSave({ ...Object.fromEntries(fields.map((f) => [f.name, values[f.name]])), remove_image: values.remove_image, remove_images: values.remove_images })
   }
 
   const field = (f) => {
-    const error = tried && missing(f) ? 'This field is required' : undefined
+    const error = tried && missing(f) ? 'This field is required' : tooEarly(f) ? 'Past dates are not allowed. Choose today or a later date.' : undefined
     if (f.type === 'select') return <SelectField key={f.name} label={f.label} value={values[f.name]} options={f.options} onChange={(v) => set(f.name, v)} error={error} />
     if (f.type === 'textarea') return <TextAreaField key={f.name} label={f.label} rows={f.rows ?? 3} rich={f.rich} value={values[f.name]} onChange={(e) => set(f.name, e.target.value)} error={error} />
     if (f.type === 'image') {
@@ -88,7 +96,7 @@ export default function ContentFormDialog({ open, title, fields, item, onSave, o
         </div>
       )
     }
-    return <TextField key={f.name} label={f.label} type={f.type ?? 'text'} value={values[f.name]} onChange={(e) => set(f.name, e.target.value)} error={error} />
+    return <TextField key={f.name} label={f.label} type={f.type ?? 'text'} min={minFor(f)} value={values[f.name]} onChange={(e) => set(f.name, e.target.value)} error={error} />
   }
 
   return (

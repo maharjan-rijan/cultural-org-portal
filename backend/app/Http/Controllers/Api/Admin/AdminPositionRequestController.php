@@ -13,7 +13,7 @@ use Illuminate\Http\Request;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Validation\Rule;
 
-class PositionRequestController extends Controller
+class AdminPositionRequestController extends Controller
 {
     /** GET /admin/position-requests?status=   (branch admin: own branch only) */
     public function index(Request $request)

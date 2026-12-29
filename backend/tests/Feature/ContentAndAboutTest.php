@@ -39,7 +39,7 @@ class ContentAndAboutTest extends TestCase
 
     private function news(array $over = []): array
     {
-        return ['title' => 'Annual report', 'category' => 'Reports', 'date' => '2026-12-01', 'body' => "First.\n\nSecond.", 'status' => 'review', ...$over];
+        return ['title' => 'Annual report', 'category' => 'Reports', 'date' => now()->addDay()->toDateString(), 'body' => "First.\n\nSecond.", 'status' => 'review', ...$over];
     }
 
     public function test_only_roles_the_matrix_allows_may_open_the_content_screens(): void

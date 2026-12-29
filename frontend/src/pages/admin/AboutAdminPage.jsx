@@ -11,7 +11,7 @@ import TextAreaField from '@/components/form/TextAreaField'
 import Button from '@/components/ui/Button'
 
 // Fields that are layout, not text: kept as they are and not shown.
-const HIDDEN = new Set(['icon', 'step', 'crumbs'])
+const HIDDEN = new Set(['icon', 'step', 'crumbs', 'key'])
 const label = (k) => k.replace(/([A-Z])/g, ' $1').replace(/^./, (c) => c.toUpperCase())
 
 const setIn = (obj, path, value) => {
@@ -105,7 +105,7 @@ function SectionEditor({ section, initial }) {
 
 /** Super admin: edit the text of the About us page. Sections can be edited and entries added, never removed. */
 export default function AboutAdminPage() {
-  const about = useAbout()
+  const about = useAbout({ live: false }) // the stored text, not the live counts
   return (
     <>
       <DashHeader title="About us" subtitle="Edit the text of the About us page. You can change text and add entries; sections cannot be removed." />
